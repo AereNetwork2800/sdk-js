@@ -88,6 +88,7 @@ export const AERE_MAINNET = {
   AereLaunchpad:               '0x33E3B06A7344f0B201fdD11B18bC244c84dbca32',
   AereInsurancePool:           '0xe9Baa9174621845Eb8196238628fdF82c6b7383b',
   AereMulticall:               '0x170ab6DE1686537763759AFaf1c3b7eFd104F4C2',
+  AereAirdrop:                 '0x7A798085EF4CBAddcEB1C5967aEB5B8A2467828c',
 
   // Plasma — 6 production chains
   AerePlasmaChain1:            '0xFBd34Ad45ef07b0B7616E77a8a6cef2cb62f98d4',
