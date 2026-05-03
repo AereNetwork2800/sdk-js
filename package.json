@@ -1,6 +1,6 @@
 {
   "name": "@aere/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Official AERE Network SDK — wraps ethers v6 with typed contract clients for the deployed AERE L1 contracts (stablecoin, lending, staking, swap, bridge, identity, Lightning, ZK rollup).",
   "type": "module",
   "main": "./dist/index.js",
