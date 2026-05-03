@@ -1,0 +1,31 @@
+{
+  "name": "@aere/sdk",
+  "version": "0.1.0",
+  "description": "Official AERE Network SDK — wraps ethers v6 with typed contract clients for the deployed AERE L1 contracts (stablecoin, lending, staking, swap, bridge, identity, Lightning, ZK rollup).",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test dist/test/*.js"
+  },
+  "keywords": ["aere", "blockchain", "ethereum", "evm", "defi", "neobank", "sdk"],
+  "homepage": "https://aere.network/docs.html",
+  "repository": "https://git.aere.network/aere-network/sdk-js",
+  "license": "MIT",
+  "peerDependencies": {
+    "ethers": "^6.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.5.0",
+    "ethers": "^6.13.4",
+    "typescript": "^5.6.0"
+  }
+}
