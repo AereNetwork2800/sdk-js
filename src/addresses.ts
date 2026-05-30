@@ -42,7 +42,8 @@ export const AERE_MAINNET = {
   AereConsensus:     '0xF8bDDad4aDACF9d38711e8f9aFC8a2697aBF0d47',
 
   // ── dApp contracts (deployed 2026-05-22, owner = Foundation) ──
-  AereSwapFactory:        '0xf0a8df7BDc25721892475B21271e52D77B0e84DC', // V2 AMM factory (router pending)
+  AereSwapFactory:        '0xf0a8df7BDc25721892475B21271e52D77B0e84DC', // V2 AMM factory
+  AereSwapRouter:         '0x7526B2E5526EfA84018378b60F2844Dad77523D8', // V2-style periphery (add/remove liquidity + swap)
   AereBridge:             '0x7eDa66cd93baAE19530839Bbb28ee36aC8aFAd68', // 1-of-1 Foundation signer (relayer pending)
   AereMiningSubscription: '0xDad25d2163187DF8AAEcf9EA31b6355315Bb69f1', // 4 tiers, 30-day periods
   AereNFT:                '0x3f9A9D9CAB005327869396C69bE226ef98039f1c', // ERC-721 + EIP-2981 royalties
@@ -51,6 +52,12 @@ export const AERE_MAINNET = {
   // ── Governance + locked staking ───────────────────────────
   AereGovernanceStaked: '0x8D77C888e439C4fADb2e23F1567a0A1965F80bCb', // stake-weighted (reads AereStaking)
   AereLockedStaking:    '0x21108c28A849b05aE6b7a3a5bc435C9Bc897E7Ad', // fixed-term locks: 30d/10%, 90d/15%, 180d/22%, 365d/30% APY
+
+  // ── Tier-1 DeFi (deployed 2026-05-31) ─────────────────────
+  AereFeeBurnVault:    '0x696afDF4f814e6Fd6aa45CE14C498ed9375fB2c6', // protocol-fee burn endpoint (stateless, no admin)
+  AereYieldFarm:       '0xF86Fb0Eb3262C4e93Dbb349d63023218a5Db713F', // MasterChef-style LP staking → native AERE rewards
+  AereUSD:             '0xF0a90fEA2FDA12CC2545ddAa817F5C253F348801', // dUSD stablecoin (CDP-minted, AERE-collateralised)
+  AereLending:         '0x31642bD7901A0405950026072c121bC3Cf25F4fC', // CDP vault for dUSD · 70% LTV / 80% liq / 3% APR
 
   // ── Deferred to future phases (not yet deployed) ──────────
   // AereSwapRouter, AereLending, AereYieldFarm, dUSD stablecoin,
