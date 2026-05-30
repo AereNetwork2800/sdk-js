@@ -1,7 +1,7 @@
 {
   "name": "@aere/sdk",
-  "version": "0.2.0",
-  "description": "Official AERE Network SDK — wraps ethers v6 with typed contract clients for the deployed AERE L1 contracts (stablecoin, lending, staking, swap, bridge, identity, Lightning, ZK rollup).",
+  "version": "0.3.0",
+  "description": "Official AERE Network SDK — typed ethers v6 client for the 16 contracts deployed on AERE L1 (chain ID 2800). WAERE, oracle, identity, faucet, card-escrow, delegated + locked staking, governance, AMM factory, bridge, NFT + marketplace, mining subscriptions.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./addresses": {
+      "types": "./dist/addresses.d.ts",
+      "import": "./dist/addresses.js"
     }
   },
   "files": ["dist", "README.md"],
@@ -16,7 +20,7 @@
     "build": "tsc",
     "test": "node --test dist/test/*.js"
   },
-  "keywords": ["aere", "blockchain", "ethereum", "evm", "defi", "neobank", "sdk"],
+  "keywords": ["aere", "blockchain", "ethereum", "evm", "layer-1", "qbft", "defi", "sdk"],
   "homepage": "https://aere.network/docs.html",
   "repository": "https://git.aere.network/aere-network/sdk-js",
   "license": "MIT",

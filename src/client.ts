@@ -4,8 +4,8 @@ import {
 } from 'ethers';
 import { AERE_MAINNET } from './addresses.js';
 import {
-  ERC20_ABI, WAERE_ABI, STAKING_V2_ABI, STAKING_V1_ABI, LENDING_ABI, STABLE_ABI,
-  IDENTITY_ABI, BRIDGE_ABI, FAUCET_ABI, SWAP_FACTORY_ABI, SWAP_PAIR_ABI, LIGHTNING_CHANNELS_ABI,
+  ERC20_ABI, WAERE_ABI, STAKING_V2_ABI, STAKING_V1_ABI,
+  IDENTITY_ABI, BRIDGE_ABI, FAUCET_ABI, SWAP_FACTORY_ABI, SWAP_PAIR_ABI,
 } from './abis.js';
 
 export interface AereClientOptions {
@@ -77,21 +77,20 @@ export class AereClient {
     };
   }
 
-  /** AereStakingV2 — locked-period staking with 4 tiers (30/90/180/365 days, 10/15/22/30% APY) */
-  get staking() {
-    const c = this.contract(this.addresses.AereStakingV2, STAKING_V2_ABI, true);
+  /** AereLockedStaking — fixed-term locks · 4 tiers (30/90/180/365 days, 10/15/22/30% APY) */
+  get lockedStaking() {
+    const c = this.contract(this.addresses.AereLockedStaking, STAKING_V2_ABI, true);
     return {
       contract: c,
-      tierAPY: (tier: 0 | 1 | 2 | 3) => c.tierAPY(tier) as Promise<bigint>,
-      lock: (tier: 0 | 1 | 2 | 3, amountWei: bigint) => c.lock(tier, { value: amountWei }),
-      lockTier30:  (a: bigint) => c.lock(0, { value: a }),
-      lockTier90:  (a: bigint) => c.lock(1, { value: a }),
-      lockTier180: (a: bigint) => c.lock(2, { value: a }),
-      lockTier365: (a: bigint) => c.lock(3, { value: a }),
-      withdraw: (lockId: number) => c.withdraw(lockId),
-      earlyExit: (lockId: number) => c.earlyExit(lockId),
-      getLocks: (user: string) => c.getLocks(user),
-      pendingRewards: (user: string, lockId: number) => c.pendingRewards(user, lockId) as Promise<bigint>,
+      stake: (tier: 0 | 1 | 2 | 3, amountWei: bigint) => c.stake(tier, { value: amountWei }),
+      stakeTier30:  (a: bigint) => c.stake(0, { value: a }),
+      stakeTier90:  (a: bigint) => c.stake(1, { value: a }),
+      stakeTier180: (a: bigint) => c.stake(2, { value: a }),
+      stakeTier365: (a: bigint) => c.stake(3, { value: a }),
+      unstake: (lockId: number | bigint) => c.unstake(lockId),
+      lockCount: (user: string) => c.lockCount(user) as Promise<bigint>,
+      getLock: (user: string, lockId: number | bigint) => c.getLock(user, lockId),
+      pendingRewards: (user: string, lockId: number | bigint) => c.pendingRewards(user, lockId) as Promise<bigint>,
     };
   }
 
@@ -106,38 +105,6 @@ export class AereClient {
       balanceOf: (user: string) => c.balanceOf(user) as Promise<bigint>,
       pendingRewards: (user: string, validator: string) => c.pendingRewards(user, validator) as Promise<bigint>,
       currentAPR: () => c.currentAPR() as Promise<bigint>,
-    };
-  }
-
-  /** AereLending — supply / borrow against AERE collateral */
-  get lending() {
-    const c = this.contract(this.addresses.AereLending, LENDING_ABI, true);
-    return {
-      contract: c,
-      supply: (amountWei: bigint) => c.supply(amountWei, { value: amountWei }),
-      withdraw: (amount: bigint) => c.withdraw(amount),
-      lockCollateral: (amountWei: bigint) => c.lockCollateral(amountWei, { value: amountWei }),
-      borrow: (amount: bigint) => c.borrow(amount),
-      repay: (amountWei: bigint) => c.repay(amountWei, { value: amountWei }),
-      getAccount: (user: string) => c.getAccount(user),
-      supplyAPY: () => c.supplyAPY() as Promise<bigint>,
-      borrowAPY: () => c.borrowAPY() as Promise<bigint>,
-      ltvLimit: () => c.ltvLimit() as Promise<bigint>,
-    };
-  }
-
-  /** AereStable (AereUSD) — CDP-style stablecoin · AERE-collateralised, NOT USD-reserve-backed */
-  get stable() {
-    const c = this.contract(this.addresses.AereStable, STABLE_ABI, true);
-    return {
-      contract: c,
-      balanceOf: (a: string) => c.balanceOf(a) as Promise<bigint>,
-      depositCollateral: (amountWei: bigint) => c.depositCollateral({ value: amountWei }),
-      withdrawCollateral: (amount: bigint) => c.withdrawCollateral(amount),
-      mint: (amount: bigint) => c.mint(amount),
-      burn: (amount: bigint) => c.burn(amount),
-      getVault: (user: string) => c.getVault(user),
-      collateralRatio: (user: string) => c.collateralRatio(user) as Promise<bigint>,
     };
   }
 
@@ -193,19 +160,6 @@ export class AereClient {
     };
   }
 
-  /** AereLightningChannels — off-chain payment channels with HTLCs */
-  get lightning() {
-    const c = this.contract(this.addresses.AereLightningChannels, LIGHTNING_CHANNELS_ABI, true);
-    return {
-      contract: c,
-      open: (counterparty: string, depositWei: bigint) =>
-        c.open(counterparty, { value: depositWei }),
-      fund: (id: bigint, amountWei: bigint) => c.fund(id, { value: amountWei }),
-      channels: (id: bigint) => c.channels(id),
-      getHTLCs: (id: bigint) => c.getHTLCs(id),
-    };
-  }
-
   // ────────────────────────────── Higher-level helpers ──────────────────────────────
 
   /** Convenience: ERC-20 balance for any token (USDC bridged from Ethereum, etc.) */
@@ -222,18 +176,16 @@ export class AereClient {
     return tx.hash;
   }
 
-  /** Convenience: aggregate a Bank28-style multi-asset balance for a user */
+  /** Convenience: aggregate a Bank28-style multi-asset balance for a user (AERE + WAERE) */
   async getPortfolio(user: string): Promise<{
     aere: bigint;
     waere: bigint;
-    aereUsd: bigint;
   }> {
-    const [aere, waere, aereUsd] = await Promise.all([
+    const [aere, waere] = await Promise.all([
       this.getNativeBalance(user),
       this.waere.balanceOf(user),
-      this.stable.balanceOf(user),
     ]);
-    return { aere, waere, aereUsd };
+    return { aere, waere };
   }
 
   /** Subscribe to new blocks via WebSocket. Returns an unsubscribe fn. */

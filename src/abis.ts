@@ -21,12 +21,12 @@ export const WAERE_ABI = [
   'function withdraw(uint256 amount)',
 ] as const;
 
+// AereLockedStaking — 4 fixed-term tiers (30d/10%, 90d/15%, 180d/22%, 365d/30% APY)
 export const STAKING_V2_ABI = [
-  'function lock(uint256 tier) external payable',                           // tier 0..3 → 30/90/180/365 days
-  'function withdraw(uint256 lockId) external',
-  'function earlyExit(uint256 lockId) external',
-  'function getLocks(address user) external view returns (tuple(uint256 amount, uint64 startTime, uint64 unlockTime, uint8 tier, bool withdrawn)[])',
-  'function tierAPY(uint256 tier) external view returns (uint256)',         // basis points
+  'function stake(uint8 tier) external payable returns (uint256 lockId)',
+  'function unstake(uint256 lockId) external',
+  'function lockCount(address user) external view returns (uint256)',
+  'function getLock(address user, uint256 lockId) external view returns (tuple(uint8 tier, uint256 amount, uint64 startTime, uint64 unlockTime, bool withdrawn))',
   'function pendingRewards(address user, uint256 lockId) external view returns (uint256)',
 ] as const;
 
