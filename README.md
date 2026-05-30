@@ -103,7 +103,6 @@ These are referenced in the AERE whitepaper but **NOT yet deployed on chain 2800
 - Bridge: cross-chain relayer + counterparty contracts on Ethereum / BSC / Polygon
 - Lending market (collateralised AERE / WAERE)
 - Yield farm (LP rewards)
-- AereUSD (over-collateralised stablecoin)
 - AereVesting (on-chain vesting schedules for Team / Strategic allocations)
 - AereInsurancePool, AereLaunchpad, AereAirdrop, AereSubscriptions
 - AereNameService (`.aere` registry)

@@ -56,12 +56,11 @@ export const AERE_MAINNET = {
   // ── Tier-1 DeFi (deployed 2026-05-31) ─────────────────────
   AereFeeBurnVault:    '0x696afDF4f814e6Fd6aa45CE14C498ed9375fB2c6', // protocol-fee burn endpoint (stateless, no admin)
   AereYieldFarm:       '0xF86Fb0Eb3262C4e93Dbb349d63023218a5Db713F', // MasterChef-style LP staking → native AERE rewards
-  AereUSD:             '0xF0a90fEA2FDA12CC2545ddAa817F5C253F348801', // dUSD stablecoin (CDP-minted, AERE-collateralised)
-  AereLending:         '0x31642bD7901A0405950026072c121bC3Cf25F4fC', // CDP vault for dUSD · 70% LTV / 80% liq / 3% APR
   AereMiningDistributor: '0x0607ad23534ee251f359D960f7a6823C6b876b26', // Merkle-claim AireFlow payout (per-epoch, sweepable)
+  // NOTE: AERE is the network's only native token. No stablecoin issuance.
 
   // ── Deferred to future phases (not yet deployed) ──────────
-  // AereSwapRouter, AereLending, AereYieldFarm, dUSD stablecoin,
+  // AereSwapRouter, AereYieldFarm,
   // AereVesting, AereInsurancePool, AereLaunchpad, AereAirdrop, AereMultiSig,
   // AereNameService, AereSubscriptions, AereFeeBurnVault,
   // AereHTLC, AerePaymentChannels, AereLightningChannels, AereChannelRegistry,
