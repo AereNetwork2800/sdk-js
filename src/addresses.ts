@@ -1,9 +1,18 @@
 /**
  * Canonical AERE Network mainnet contract addresses (chain 2800).
- * Last updated: 2026-05-31  ·  SDK v0.4.0
+ * Last updated: 2026-05-31  ·  SDK v0.5.0
  *
- * EVM ruleset: Pectra (Prague/Cancun activated at unix 1780189051,
- *   block 2075363, 2026-05-31 00:57:31 UTC). Supports:
+ * EVM ruleset: Pectra + Fusaka — full functional parity with Ethereum mainnet.
+ *   Pectra (Prague/Cancun) activated at unix 1780189051, block 2,075,363 (2026-05-31 00:57:31 UTC).
+ *   Fusaka (Osaka) activated at unix 1780220351, block 2,106,606 (2026-05-31 09:39:11 UTC).
+ *
+ * Fusaka adds:
+ *   - RIP-7951 — secp256r1 / P-256 precompile at 0x100 for native passkey
+ *     signature verification (Apple Face ID/Touch ID/Secure Enclave,
+ *     Windows Hello, Android biometric, YubiKey, EU Digital Identity Wallet).
+ *     Fixed cost ~3,450 gas vs ~250,000 gas in Solidity.
+ *
+ * Pectra supports:
  *   - EIP-7702 (EOA delegation / native account abstraction)
  *   - EIP-2537 (BLS12-381 precompiles at 0x0b-0x11)
  *   - EIP-2935 (historical block hashes contract)
