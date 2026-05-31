@@ -95,6 +95,10 @@ export const AERE_MAINNET = {
   // ── Tier-1.6 oracle stack (deployed 2026-05-31) ──────────
   AerePyth:             '0xb7F3354C1E0C5ef89D8b1072a3CEa7FFEf2FfE3F', // Pyth-IPyth-compatible pull oracle (publisher-signed updates)
   AereOracleAdapter:    '0xb28A23dc177794DEC2Cacd2738fCc6c5C1Fc4Fe6', // Unified price-quote interface (routes Pyth → legacy AereOracle fallback)
+
+  // ── Tier-1.7 verifiable randomness (deployed 2026-05-31) ──────────
+  AereRandomnessBeacon: '0x25b6317efD8C7d425210F56Ee1E204852CD8213C', // Permissionless drand beacon — anyone submits, consumers pay own gas
+  AereDrandConsumer:    '0xeBA8De4f61c923a2E43eA8d7233Cf8e1Db5911B5', // Reference consumer (example/library)
   // NOTE: AERE is the network's only native token. No stablecoin issuance.
 
   // ── Deferred to future phases (not yet deployed) ──────────
