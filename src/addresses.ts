@@ -87,6 +87,10 @@ export const AERE_MAINNET = {
   // ── Tier-1.4 cross-chain messaging (deployed 2026-05-31) ──────────
   AereMessenger:        '0xe54c2329f0786CFE3420c566B646148D25477325', // Hyperlane Mailbox-compatible cross-chain message bus
   AereIGP:              '0x61B48615F490A23945988c92835eF35fdD86E837', // Interchain Gas Paymaster — receives AERE for outbound message gas
+
+  // ── Tier-1.5 intent-based cross-chain (deployed 2026-05-31) ──────────
+  AereSpokePool:        '0xCAB1DBA5f6F06198000C20a974d675f1B3181AbD', // Across-v3-compatible SpokePool (deposit + fill + settlement)
+  AereERC7683:          '0x67Fb9830e3a2BC06cEb641cfF3beD87b273ccb29', // ERC-7683 IOriginSettler — gasless cross-chain intents
   // NOTE: AERE is the network's only native token. No stablecoin issuance.
 
   // ── Deferred to future phases (not yet deployed) ──────────
