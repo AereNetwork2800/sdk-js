@@ -91,6 +91,10 @@ export const AERE_MAINNET = {
   // ── Tier-1.5 intent-based cross-chain (deployed 2026-05-31) ──────────
   AereSpokePool:        '0xCAB1DBA5f6F06198000C20a974d675f1B3181AbD', // Across-v3-compatible SpokePool (deposit + fill + settlement)
   AereERC7683:          '0x67Fb9830e3a2BC06cEb641cfF3beD87b273ccb29', // ERC-7683 IOriginSettler — gasless cross-chain intents
+
+  // ── Tier-1.6 oracle stack (deployed 2026-05-31) ──────────
+  AerePyth:             '0xb7F3354C1E0C5ef89D8b1072a3CEa7FFEf2FfE3F', // Pyth-IPyth-compatible pull oracle (publisher-signed updates)
+  AereOracleAdapter:    '0xb28A23dc177794DEC2Cacd2738fCc6c5C1Fc4Fe6', // Unified price-quote interface (routes Pyth → legacy AereOracle fallback)
   // NOTE: AERE is the network's only native token. No stablecoin issuance.
 
   // ── Deferred to future phases (not yet deployed) ──────────
