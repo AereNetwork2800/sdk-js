@@ -1,6 +1,16 @@
 /**
  * Canonical AERE Network mainnet contract addresses (chain 2800).
- * Last updated: 2026-05-31  ·  SDK v0.3.0
+ * Last updated: 2026-05-31  ·  SDK v0.4.0
+ *
+ * EVM ruleset: Pectra (Prague/Cancun activated at unix 1780189051,
+ *   block 2075363, 2026-05-31 00:57:31 UTC). Supports:
+ *   - EIP-7702 (EOA delegation / native account abstraction)
+ *   - EIP-2537 (BLS12-381 precompiles at 0x0b-0x11)
+ *   - EIP-2935 (historical block hashes contract)
+ *   - EIP-1153 (transient storage TSTORE/TLOAD)
+ *   - EIP-5656 (MCOPY), EIP-6780 (SELFDESTRUCT change)
+ *   - EIP-4788 (parent beacon block root, set to 0x0 on QBFT — no consensus layer)
+ *   - EIP-7516 (BLOBBASEFEE — returns 0 on QBFT, no blobs)
  *
  * Total supply: 2,800,000,000 AERE (capped at genesis-v2, 2026-05-07)
  *   100M  Strategic Investor (0xaee2…1311)  — sold off-chain
