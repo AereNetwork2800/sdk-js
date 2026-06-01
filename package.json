@@ -1,6 +1,6 @@
 {
   "name": "@aere/sdk",
-  "version": "0.3.0",
+  "version": "0.16.1",
   "description": "Official AERE Network SDK — typed ethers v6 client for the 16 contracts deployed on AERE L1 (chain ID 2800). WAERE, oracle, identity, faucet, card-escrow, delegated + locked staking, governance, AMM factory, bridge, NFT + marketplace, mining subscriptions.",
   "type": "module",
   "main": "./dist/index.js",
