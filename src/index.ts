@@ -9,3 +9,28 @@ export {
 // Ship Q3 2026 (post audit contests).
 export * from './sink/index.js';
 export * from './saere/index.js';
+
+// Wave-1 lending — isolated single-pair money markets + BadDebt insurance.
+export { LendingMarketClient, AereInsuranceFundClient, RWATransferAdapterClient } from './lending/index.js';
+export type { LendingMarketConfig } from './lending/index.js';
+
+// Month 2-4 — Rollup-as-a-Service registry.
+export { AereRaaSFactoryClient, AereRollupSettlementClient } from './raas/index.js';
+
+// AERE402 agentic settlement — registry + facilitator + Express middleware.
+export { AereAgentClient, AERE402SettlementClient, buildAuthTypedData,
+         createAere402Middleware, buildAere402TypedData } from './agentic/index.js';
+export type { Aere402MiddlewareConfig, PaymentAuth, AgentPaymentAuth, Eip1193Provider } from './agentic/index.js';
+
+// Compliance primitives — AereProof v0 + ZKScreen + AIProof.
+export { AereSanctionsRegistryClient, ChainalysisOracleWrapperClient,
+         AereTravelRuleHashRegistryClient, AereForensicEventRegistryClient,
+         AereZKScreenClient, AereAIProofClient } from './compliance/index.js';
+
+// AereStateChannels — bidirectional payment channels + HTLC (Lightning-EVM).
+export { AereStateChannelsClient } from './channels/index.js';
+export type { ChannelState } from './channels/index.js';
+
+// MiCA Article 78 best-execution receipts — on-chain CASP commitments.
+export { BestExClient, OrderType, ClientClass } from './bestex/index.js';
+export type { BestExConfig, Receipt as BestExReceipt, CaspRegistration } from './bestex/index.js';
