@@ -34,3 +34,21 @@ export type { ChannelState } from './channels/index.js';
 // MiCA Article 78 best-execution receipts — on-chain CASP commitments.
 export { BestExClient, OrderType, ClientClass } from './bestex/index.js';
 export type { BestExConfig, Receipt as BestExReceipt, CaspRegistration } from './bestex/index.js';
+
+// 2026-06-08 ship batch — agentic accountability + EU AI Act + portable memory.
+export {
+  AereAgentBondClient,
+  AereAIReputationClient,
+  AereInferNetClient,
+  AereAgentMemoryVaultClient,
+} from './agentic/index.js';
+export type {
+  BondInfo,
+  AgentStats,
+  MemoryVaultPermission,
+  MemEntry,
+} from './agentic/index.js';
+export {
+  AereAttestationGatewayClient,
+  AereCompliancePoolClient,
+} from './compliance/index.js';
