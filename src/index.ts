@@ -10,6 +10,9 @@ export {
 export * from './sink/index.js';
 export * from './saere/index.js';
 
+// AereCoreBookV0 — native CLOB (R6-hardened: claim/sweepDust/protected entrypoints).
+export * from './corebook/index.js';
+
 // Wave-1 lending — isolated single-pair money markets + BadDebt insurance.
 export { LendingMarketClient, AereInsuranceFundClient, RWATransferAdapterClient } from './lending/index.js';
 export type { LendingMarketConfig } from './lending/index.js';

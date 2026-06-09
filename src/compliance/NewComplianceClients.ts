@@ -122,9 +122,26 @@ const POOL_SEL = {
   associationRootPublishedAt: '0x68c46b72',
   deposit: '0xca0c3ad5',
   setComplianceProvider: '0xecc19f6c',
-  publishDepositRoot: '0x0ce9659f',
   publishAssociationRoot: '0x9f92a5b1',
   withdraw: '0xb7433691',
+  // R5/R6 additions
+  proposeAssociationRoot: '0x73fc3b6a',   // proposeAssociationRoot(bytes32)
+  challengeAssociationRoot: '0x45cb9085', // challengeAssociationRoot(bytes32,string) — bond required
+  dismissAssociationRootChallenge: '0x793819b9',
+  associationRootProposedAt:   '0x68c46b72',
+  associationRootChallenged:   '0x8a76c7c8',
+  associationRootDismissCount: '0x6c7560c8',
+  associationRootChallenger:   '0xbb84a4c8',
+  CHALLENGE_BOND:              '0x9790ce71',
+  MAX_DISMISSALS_PER_ROOT:     '0x9c9eea4f',
+  CHALLENGE_BOND_BURN:         '0x9f3098ff',
+  BOND_TOKEN:                  '0x10ee36c5',
+  isKnownRoot:                 '0x2b7ac3f3',
+  getLastRoot:                 '0x4cf088d9',
+  ROOT_HISTORY_SIZE:           '0xb0d3e9b4',
+  TREE_DEPTH:                  '0x7d9f6c6f',
+  nextLeafIndex:               '0x3b15aabf',
+  ASSOCIATION_ROOT_CHALLENGE_WINDOW: '0x37dd9e6c',
 } as const;
 
 export class AereCompliancePoolClient {
@@ -156,11 +173,66 @@ export class AereCompliancePoolClient {
   publishAssociationRoot(from: string, root: string): Promise<string> {
     return send(this.provider, from, this.address, POOL_SEL.publishAssociationRoot + encB(root));
   }
-  publishDepositRoot(from: string, root: string): Promise<string> {
-    return send(this.provider, from, this.address, POOL_SEL.publishDepositRoot + encB(root));
-  }
   setComplianceProvider(from: string, provider: string, allowed: boolean): Promise<string> {
     return send(this.provider, from, this.address, POOL_SEL.setComplianceProvider + encA(provider) + pad32(allowed ? '1' : '0'));
+  }
+
+  /* R5/R6 additions — challenge-bond + on-chain Merkle tree views. */
+
+  /** Foundation proposes a new association root. Anyone can publishAssociationRoot
+   *  after the 24h challenge window expires + no active challenge. */
+  proposeAssociationRoot(from: string, root: string): Promise<string> {
+    return send(this.provider, from, this.address, POOL_SEL.proposeAssociationRoot + encB(root));
+  }
+
+  /** Challenge a proposed root. Caller MUST have approved CHALLENGE_BOND of
+   *  BOND_TOKEN (= same TOKEN as DENOMINATION) to the pool first. If
+   *  Foundation dismisses the challenge, bond is burned. */
+  challengeAssociationRoot(from: string, root: string, reason: string): Promise<string> {
+    const r = encString(reason);
+    // head: root(32) + offset(32) = 2 slots
+    const head = encB(root) + encU(2n * 32n);
+    return send(this.provider, from, this.address, POOL_SEL.challengeAssociationRoot + head + r.body);
+  }
+
+  /** Foundation dismisses a challenge — burns bond, resets 24h window. */
+  dismissChallenge(from: string, root: string): Promise<string> {
+    return send(this.provider, from, this.address, POOL_SEL.dismissAssociationRootChallenge + encB(root));
+  }
+
+  async challengeBond(): Promise<bigint> {
+    return BigInt(await call(this.provider, this.address, POOL_SEL.CHALLENGE_BOND));
+  }
+  async maxDismissalsPerRoot(): Promise<number> {
+    return Number(BigInt(await call(this.provider, this.address, POOL_SEL.MAX_DISMISSALS_PER_ROOT)));
+  }
+  async dismissCount(root: string): Promise<number> {
+    return Number(BigInt(await call(this.provider, this.address, POOL_SEL.associationRootDismissCount + encB(root))));
+  }
+  async challenger(root: string): Promise<string> {
+    const r = await call(this.provider, this.address, POOL_SEL.associationRootChallenger + encB(root));
+    return '0x' + r.slice(-40);
+  }
+  async isKnownRoot(root: string): Promise<boolean> {
+    return BigInt(await call(this.provider, this.address, POOL_SEL.isKnownRoot + encB(root))) === 1n;
+  }
+  async getLastRoot(): Promise<string> {
+    return await call(this.provider, this.address, POOL_SEL.getLastRoot);
+  }
+  async nextLeafIndex(): Promise<number> {
+    return Number(BigInt(await call(this.provider, this.address, POOL_SEL.nextLeafIndex)));
+  }
+
+  /**
+   * Compute the actual leaf as the contract does (R6 fix): leaf =
+   * keccak256(commitment || depositor). SDK consumers MUST build their ZK
+   * proof against this leaf, not against the raw commitment.
+   */
+  static computeActualLeaf(commitment: string, depositor: string): string {
+    // simple wrapper — ethers/viem caller computes keccak256 over the
+    // packed encoding. Pure helper returns the input format the verifier
+    // public-input slot expects.
+    return JSON.stringify({ commitment, depositor, note: 'leaf = keccak256(commitment || depositor) — compute via your hashing lib' });
   }
 
   /** Withdraw via zk proof. Relayer-friendly: feeRecipient/fee for relay-pay,

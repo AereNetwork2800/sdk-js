@@ -30,6 +30,14 @@ const SEL = {
   totalSupply:     '0x18160ddd',  // totalSupply()
   pricePerShare:   '0x99530b06',  // pricePerShare()
   decimals:        '0x313ce567',  // decimals()
+  // R5/R6 drip + atomic state additions
+  atomicState:           '0x152f7185',  // atomicState()
+  sync:                  '0xfff6cae9',  // sync()
+  undistributedRewards:  '0x319ce2bb',  // undistributedRewards()
+  rewardRate:            '0x7b0a47ee',  // rewardRate()
+  periodFinish:          '0xebe2b12b',  // periodFinish()
+  lastObservedBalance:   '0xc5ab5bf0',  // lastObservedBalance()
+  DRIP_DURATION:         '0x2a129169',  // DRIP_DURATION()
 } as const;
 
 const BALANCE_OF_SELECTOR    = '0x70a08231';    // balanceOf(address)
@@ -119,7 +127,60 @@ export class SAereClient {
     return hexToBigInt(await this._call(data));
   }
 
+  /**
+   * R6 atomicState — bal + ta + undist + supply + rate + periodFinish +
+   * lastObserved in a single eth_call. Use this for fuzz-resistant
+   * snapshotting or to avoid cross-block drift in dashboards.
+   */
+  async readAtomicState(): Promise<{
+    balanceWei: bigint;
+    totalAssetsWei: bigint;
+    undistributedWei: bigint;
+    totalSupplyWei: bigint;
+    rewardRatePerSec: bigint;
+    periodFinish: bigint;
+    lastObservedBalanceWei: bigint;
+  }> {
+    const raw = await this._call(SEL.atomicState);
+    // 7 uint256 packed. Each 32 bytes = 64 hex chars after 0x.
+    const body = raw.slice(2);
+    if (body.length < 64 * 7) throw new Error('sAEREClient: short atomicState');
+    const slot = (i: number) => BigInt('0x' + body.slice(i * 64, (i + 1) * 64));
+    return {
+      balanceWei:             slot(0),
+      totalAssetsWei:         slot(1),
+      undistributedWei:       slot(2),
+      totalSupplyWei:         slot(3),
+      rewardRatePerSec:       slot(4),
+      periodFinish:           slot(5),
+      lastObservedBalanceWei: slot(6),
+    };
+  }
+
+  /** R5 undistributed (unvested) reward reserve, wei. */
+  async readUndistributed(): Promise<bigint> {
+    return hexToBigInt(await this._call(SEL.undistributedRewards));
+  }
+
+  /** R5 current per-second drip rate, wei. */
+  async readRewardRate(): Promise<bigint> {
+    return hexToBigInt(await this._call(SEL.rewardRate));
+  }
+
+  /** Unix timestamp when the current drip schedule ends. */
+  async readPeriodFinish(): Promise<bigint> {
+    return hexToBigInt(await this._call(SEL.periodFinish));
+  }
+
   /* --------------------------- write: calldata --------------------------- */
+
+  /**
+   * R5 sync() — permissionless. Recognises any pending AERE arrivals to the
+   * vault as a fresh drip schedule. Idempotent within a block. Callable by
+   * AereSink (auto-pinged on flush) but anyone can poke if needed.
+   */
+  encodeSync(): `0x${string}` { return SEL.sync as `0x${string}`; }
+
 
   /** Encode `deposit(assets, receiver)`. */
   encodeDeposit(assets: bigint, receiver: `0x${string}`): `0x${string}` {
