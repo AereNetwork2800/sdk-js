@@ -41,22 +41,23 @@ const SEL = {
   flushFees:                   '0x313d8cb9', // flushFees()
   sweepDust:                   '0xa53df2e2', // sweepDust()
   claim:                       '0x2d81a78e', // claim(bool)
-  // reads
-  bestBid:                     '0xeae2ea7e', // bestBid()
-  bestAsk:                     '0x86b07c1d', // bestAsk()
-  pendingSinkFee:              '0x9c2f4d12', // pendingSinkFee()
-  totalClaimableQuote:         '0x17554eb7',
-  totalClaimableBase:          '0x200d51bc',
-  claimableQuote:              '0x2d9cf134',
-  claimableBase:               '0x22046da1',
-  TAKER_FEE_BPS:               '0x35b25c5d',
-  PRICE_TICK:                  '0x6e716bdb',
-  LOT_SIZE:                    '0x49bf3edb',
-  QUOTE_DECIMALS_FACTOR:       '0x8b4ad97e',
-  BASE_DECIMALS_FACTOR:        '0xa2d5d92b',
-  PRICE_SCALE:                 '0xb6d8b8e9',
-  MAX_CANCEL_DELAY_BLOCKS:     '0x77ec5e2a',
-  DEFAULT_CANCEL_DELAY_BLOCKS: '0x29c8bc8e',
+  // reads (selectors recomputed 2026-06-11 against AereCoreBookV0.sol — the
+  // previous values for bestBid/bestAsk/pendingSinkFee + immutables were wrong)
+  bestBid:                     '0x20c1614b', // bestBid()
+  bestAsk:                     '0xcffb7d15', // bestAsk()
+  pendingSinkFee:              '0x20a0e28c', // pendingSinkFee()
+  totalClaimableQuote:         '0x17554eb7', // totalClaimableQuote()
+  totalClaimableBase:          '0x200d51bc', // totalClaimableBase()
+  claimableQuote:              '0x2d9cf134', // claimableQuote(address)
+  claimableBase:               '0x22046da1', // claimableBase(address)
+  TAKER_FEE_BPS:               '0x2057bfa0', // TAKER_FEE_BPS()
+  PRICE_TICK:                  '0xaffabe45', // PRICE_TICK()
+  LOT_SIZE:                    '0x7fee67a2', // LOT_SIZE()
+  QUOTE_DECIMALS_FACTOR:       '0x3da2ad02', // QUOTE_DECIMALS_FACTOR()
+  BASE_DECIMALS_FACTOR:        '0x43878833', // BASE_DECIMALS_FACTOR()
+  PRICE_SCALE:                 '0xc33f59d3', // PRICE_SCALE()
+  MAX_CANCEL_DELAY_BLOCKS:     '0xef8045a2', // MAX_CANCEL_DELAY_BLOCKS()
+  DEFAULT_CANCEL_DELAY_BLOCKS: '0x3d81cedd', // DEFAULT_CANCEL_DELAY_BLOCKS()
 } as const;
 
 /* ------------------------------ encode helpers ------------------------------ */

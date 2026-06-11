@@ -189,3 +189,16 @@ export type AereContractName = keyof Omit<
   typeof AERE_MAINNET,
   'chainId' | 'chainIdHex' | 'rpc' | 'ws' | 'explorer' | 'indexer'
 >;
+
+// ── AereCoreBookV0 — native CLOB (per-market deploys) ─────────────────────
+// One AereCoreBookV0 contract per (base, quote) market. NOTHING is deployed
+// or listed yet: market listing is founder-gated, and the trade UI must fall
+// back to demo mode while this map is empty. Keys are human market symbols
+// ("WAERE/USDC.e"), values are the per-market AereCoreBookV0 addresses.
+export const AERE_COREBOOK = {
+  markets: {
+    // no markets listed — founder gate
+  } as Record<string, `0x${string}`>,
+} as const;
+
+export type CoreBookMarketSymbol = keyof typeof AERE_COREBOOK.markets;
