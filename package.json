@@ -1,10 +1,13 @@
 {
   "name": "@aere/sdk",
-  "version": "0.16.1",
-  "description": "Official AERE Network SDK — typed ethers v6 client for the 16 contracts deployed on AERE L1 (chain ID 2800). WAERE, oracle, identity, faucet, card-escrow, delegated + locked staking, governance, AMM factory, bridge, NFT + marketplace, mining subscriptions.",
+  "version": "0.16.12",
+  "description": "Official AERE Network SDK: typed ethers v6 clients for AERE L1 (chain ID 2800). 35+ typed clients over a 130+ contract address book, covering core DeFi, agentic x402 settlement, compliance, ERC-4337 account abstraction, t-of-n post-quantum custody, the 5 live NIST PQC precompiles (Falcon-512/1024, ML-DSA-44, SLH-DSA-128s, SHAKE256), and a seedless hybrid PQC wallet.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "aere": "./dist/cli/aere-cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -15,12 +18,25 @@
       "import": "./dist/addresses.js"
     }
   },
-  "files": ["dist", "README.md"],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc",
-    "test": "node --test dist/test/*.js"
+    "test": "node --test dist/test/*.js",
+    "test:live": "node dist/test/state-window-live.js"
   },
-  "keywords": ["aere", "blockchain", "ethereum", "evm", "layer-1", "qbft", "defi", "sdk"],
+  "keywords": [
+    "aere",
+    "blockchain",
+    "ethereum",
+    "evm",
+    "layer-1",
+    "qbft",
+    "defi",
+    "sdk"
+  ],
   "homepage": "https://aere.network/docs.html",
   "repository": "https://git.aere.network/aere-network/sdk-js",
   "license": "MIT",
@@ -31,5 +47,8 @@
     "@types/node": "^22.5.0",
     "ethers": "^6.13.4",
     "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "^0.6.1"
   }
 }
