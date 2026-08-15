@@ -1,5 +1,5 @@
 /**
- * Hand-curated ABI fragments — only the methods Bank28-class integrations actually call.
+ * Hand-curated ABI fragments — only the methods consumer-wallet-class integrations actually call.
  * Full ABIs are at https://aere.network/abis/<ContractName>.json
  */
 export const ERC20_ABI = [
@@ -37,6 +37,26 @@ export const STAKING_V1_ABI = [
   'function balanceOf(address user) external view returns (uint256)',
   'function pendingRewards(address user, address validator) external view returns (uint256)',
   'function currentAPR() external view returns (uint256)',                  // basis points
+] as const;
+
+// AereStakingV2 — delegated stake pool (native AERE). Bug-fix redeploy of AereStaking.
+// Accurate to the deployed contract 0x1D95eF6D17aeAB732dF914Ba2d018c270BC155FC.
+export const STAKING_DELEGATED_V2_ABI = [
+  'function registerValidator(uint256 commissionBps) external payable',
+  'function deregisterValidator() external',
+  'function delegate(address validator) external payable',
+  'function unbond(address validator, uint256 amount) external',
+  'function claimUnbonded() external',
+  'function claimRewards(address validator) external',
+  'function claimCommission() external',
+  'function pendingRewards(address validator, address delegator) external view returns (uint256)',
+  'function rewardRateBps() external view returns (uint256)',
+  'function setRewardRateBps(uint256 newRateBps) external',
+  'function validatorCount() external view returns (uint256)',
+  'function totalStaked() external view returns (uint256)',
+  'function validators(address v) external view returns (bool active, bool exists, uint256 selfStake, uint256 totalDelegated, uint256 commissionBps, uint256 commissionAccrued)',
+  'function delegations(address validator, address delegator) external view returns (uint256 amount, uint256 stakedAt, uint256 lastClaimTime, uint256 rewardAccrued)',
+  'function unbondQueueLength(address account) external view returns (uint256)',
 ] as const;
 
 export const LENDING_ABI = [

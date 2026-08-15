@@ -1,10 +1,14 @@
 # @aere/sdk
 
-Official AERE Network TypeScript SDK. Wraps `ethers v6` with typed contract clients for every deployed AERE L1 contract.
+Official AERE Network TypeScript SDK. Wraps `ethers v6` with typed clients for the
+live AERE L1 (chain ID 2800): the DeFi, agentic-settlement, compliance,
+account-abstraction and post-quantum contract surface, the seedless hybrid PQC
+wallet, and AERE's native NIST post-quantum precompiles.
 
-**SDK version:** 0.3.0
-**Last updated:** 2026-05-31
-**Network state at this release:** 16 contracts live on chain ID 2800.
+**SDK version:** 0.16.12
+**Last updated:** 2026-07-16
+**Network state at this release:** 35+ typed contract clients over a canonical
+address book of 130+ live contracts on chain 2800.
 
 ---
 
@@ -14,13 +18,32 @@ Official AERE Network TypeScript SDK. Wraps `ethers v6` with typed contract clie
 |---|---|
 | Chain name | AERE Network |
 | Chain ID | 2800 (`0xAF0`) |
-| Consensus | Hyperledger Besu QBFT, 1-second blocks, sub-second finality, 3 validators |
+| Consensus | Hyperledger Besu QBFT, classical secp256k1 ECDSA |
+| Validators | 7, Byzantine-fault tolerance f=2, commit quorum 5 of 7 |
+| Operator / client diversity | Single operator (Foundation), single client (Besu) today |
+| Block period | 0.5 s (500 ms) target, sub-second deterministic finality |
 | Native token | AERE (18 decimals) |
 | Max supply | 2,800,000,000 AERE (capped at genesis-v2, 2026-05-07) |
+| EVM ruleset | Pectra + Fusaka, full functional parity with Ethereum mainnet |
 | HTTP RPC | `https://rpc.aere.network` |
 | WebSocket RPC | `wss://wss.aere.network` |
 | Explorer (Blockscout) | `https://explorer.aere.network` |
 | Indexer REST | `https://api.aere.network` |
+
+## Consensus and post-quantum boundary (read this)
+
+AERE draws a hard line between consensus and the application layer, and this SDK
+keeps it:
+
+- **Consensus is classical.** Blocks are proposed and sealed under Besu QBFT with
+  secp256k1 ECDSA signatures. Consensus is **not** post-quantum. Any Falcon
+  quorum-certificate or second-client work is isolated-testnet R&D and has never
+  run on chain 2800.
+- **PQC lives at the application layer.** Five NIST post-quantum verification
+  precompiles are live on mainnet (see below). Contracts and this SDK use them for
+  application-layer signatures, attestations, key registries, agent DIDs, t-of-n
+  custody and a seedless wallet. None of that makes mainnet consensus
+  post-quantum, and the SDK never claims it does.
 
 ## Genesis allocation (2,800,000,000 AERE)
 
@@ -33,26 +56,114 @@ Official AERE Network TypeScript SDK. Wraps `ethers v6` with typed contract clie
 | Team Reserve | 420,000,000 | `0x7968C438204a78B4e032fcFFd9A56Edb15fdCCdf` |
 | Airdrop Reserve | 140,000,000 | `0x261913fA73D6F109382F1aE98Ff6822ff03628B1` |
 
-## Deployed contracts (16 — all owned by Foundation)
+## What the SDK covers
 
-| Contract | Address | Purpose |
-|---|---|---|
-| WAERE | `0x7e84d7d66d5da4cfE46Da67CDEeB05B323e1f5e8` | Wrapped AERE (WETH9-style ERC-20) |
-| AereTreasury | `0x687933AE7ea4927867AC227F1b60d476003e6119` | Timelocked foundation treasury |
-| AereOracle | `0xf0A13823A4bFa86358Fe30aaf1f44A36AcbCf399` | Multi-reporter median price feed (BTC/USD + ETH/USD live) |
-| AereIdentity | `0x658dD2CD1F798AAb19fEc8FF69A270B2d192CaD1` | DID registry, revocable attestor claims (Sumsub-backed KYC) |
-| AereFaucet | `0xDdBe942aD9eB0F3E7C541BdCF7CC2cfA29d35aE4` | 0.05 AERE drip per 24h |
-| AereCardEscrow | `0xD1f7f12830AdCFd1B7676C8460B9e30602b1f059` | Bank28 card-settlement escrow |
-| AereSecurity | `0xaD305e4D91e0a9160Bd338Fd1ecb2Ee1645daC44` | Sanctions / pause module |
-| AereStaking | `0xAbDb01d9A4f41792129b2654Fb6DDB9689360DEc` | Delegated staking · 8% APY · 7-day unbonding |
-| AereConsensus | `0xF8bDDad4aDACF9d38711e8f9aFC8a2697aBF0d47` | QBFT validator bookkeeping |
-| AereSwapFactory | `0xf0a8df7BDc25721892475B21271e52D77B0e84DC` | V2 AMM factory · 0.3% fee (router pending) |
-| AereBridge | `0x7eDa66cd93baAE19530839Bbb28ee36aC8aFAd68` | Federated lock-and-release bridge (relayer pending) |
-| AereMiningSubscription | `0xDad25d2163187DF8AAEcf9EA31b6355315Bb69f1` | 4-tier mining subscriptions (10/50/200/100 AERE per 30 days) |
-| AereNFT | `0x3f9A9D9CAB005327869396C69bE226ef98039f1c` | ERC-721 + EIP-2981 royalties |
-| AereNFTMarketplace | `0x852e07F2619F7F4aD10d9f2aC681310301d99528` | On-chain NFT marketplace · 2.5% protocol fee |
-| AereGovernanceStaked | `0x8D77C888e439C4fADb2e23F1567a0A1965F80bCb` | Stake-weighted governance (reads voting power from AereStaking) |
-| AereLockedStaking | `0x21108c28A849b05aE6b7a3a5bc435C9Bc897E7Ad` | Fixed-term locks: 30d/10%, 90d/15%, 180d/22%, 365d/30% APY |
+The canonical address book (`AERE_MAINNET` in `src/addresses.ts`) maps 130+ live
+contracts on chain 2800. On top of it the SDK ships 35 typed client classes (34
+dedicated contract clients plus the `AereClient` facade, which itself wraps 8
+core contracts), plus function-based PQC, wallet and MPC modules, grouped by
+domain:
+
+| Domain | Representative clients |
+|---|---|
+| Core L1 | `AereClient` (WAERE, locked + delegated staking V2, identity, faucet, AMM factory, bridge handles) |
+| Flywheel | `sAEREClient` (ERC-4626 receipt vault, V2), `AereSinkClient` (immutable 3-bucket router) |
+| DeFi | `LendingMarketClient`, `AereInsuranceFundClient`, `RWATransferAdapterClient`, `AereCoreBookClient` (native CLOB) |
+| Rollup / RaaS | `AereRaaSFactoryClient`, `AereRollupSettlementClient` |
+| Agentic (x402) | `AereAgentClient`, `AERE402SettlementClient`, `createAere402Middleware`, `AereAgentBondClient`, `AereAIReputationClient`, `AereInferNetClient`, `AereAgentMemoryVaultClient` |
+| Compliance | `AereSanctionsRegistryClient`, `ChainalysisOracleWrapperClient`, `AereTravelRuleHashRegistryClient`, `AereForensicEventRegistryClient`, `AereZKScreenClient`, `AereAIProofClient`, `AereCompliancePoolClient`, `AereAttestationGatewayClient` |
+| Payments | `AereStateChannelsClient` (bidirectional channels + HTLC), `BestExClient` (MiCA Article 78 receipts) |
+| Post-quantum | `AerePQCClient`, `AerePQCKeyRegistryClient`, `AereAgentDIDClient`, `AereCryptoRegistryClient`, `AereHybridAuthorizerClient` |
+| Account abstraction | `ModularAccountClient`, `SessionKeyClient`, `SocialRecoveryClient`, `AerePQCSocialRecoveryClient` (ERC-7579 modular accounts, bound to AereEntryPointV2) |
+| PQC custody | `AereThresholdAccountClient` (non-custodial t-of-n post-quantum ERC-4337 account) |
+| Seedless wallet | `wallet/` module (see below) |
+
+Ownership is **not** uniform. The original 2026-05-07 core contracts (WAERE,
+treasury, identity, faucet, and similar) are owned by the Foundation key
+`0x0243A4f47D44b40b65D33f20329dE20D00c6f3C3`. Many later corrected forks and
+frontier primitives (the `*V2` redeploys, the PQC wave-1 contracts, the MPC and
+interop primitives) are either **ownerless** or owned by the deployer key
+`0xbeB3…6465`, and several are deployed **inert** (holding no value, not wired
+live) pending a founder-supervised migration. Each entry in `src/addresses.ts`
+documents its own owner, status and any deprecation. Do not assume a single owner
+across the whole book.
+
+## Post-quantum precompiles (5 live on mainnet)
+
+Activated on chain 2800 at block 9,189,161. Address band `0x0AE1`..`0x0AE5`:
+
+| Precompile | Scheme |
+|---|---|
+| `0x0AE1` | Falcon-512 (NIST) |
+| `0x0AE2` | Falcon-1024 (NIST) |
+| `0x0AE3` | ML-DSA-44 (Dilithium2, FIPS 204) |
+| `0x0AE4` | SLH-DSA-SHA2-128s (SPHINCS+, FIPS 205) |
+| `0x0AE5` | SHAKE256 |
+
+`src/pqc` provides pure-JS keygen and internal-interface signing for all four
+signature schemes, proven interoperable against the live precompiles
+(`src/test/pqc-interop.test.ts`). Falcon-1024 and ML-DSA-44 signatures can be
+recorded on-chain through `AerePQCAttestation`
+(`0x465d9E3b476BF98Aa1393079e240Db5D2a9bEA6A`), which verifies each signature via
+the matching precompile before storing it. AERE also ships extended EIP-2935
+block-hash lookback (an 8191-block window) live on mainnet, used by the
+canonical-binding validity anchors.
+
+## Seedless hybrid PQC wallet
+
+`src/wallet` implements a wallet with **no seed phrase**: a WebAuthn passkey is
+the everyday factor and a NIST Falcon-512 co-owner is the quantum-durable root.
+
+```ts
+import {
+  createSeedlessAccount, generateFalconRoot, encryptFalconSecretKey,
+  upgradeToPostQuantum, buildUpgradeAttestation, signPqcAccountUserOp,
+} from '@aere/sdk';
+
+const descriptor = createSeedlessAccount({ passkey });      // pre-upgrade
+const root = generateFalconRoot();                          // Falcon-512 keypair
+const enc  = encryptFalconSecretKey(root, passphrase);      // client-side-encrypted
+const upgraded = upgradeToPostQuantum(descriptor, root.publicKey); // one-tap PQC
+```
+
+The Falcon root is verified by the on-chain `AereFalcon512Verifier` /
+`AerePQCAttestation` path; the secret key is encrypted client-side and never
+leaves the device unencrypted. See `docs/PQC-WALLET-DESIGN.md`.
+
+## Post-quantum identity — one front door
+
+The PQC pieces (Falcon root, key registry, agent DID, guardians) stitch into a
+single flow. Three ready-made entry points:
+
+- **End-to-end example** — `examples/pqc-identity-e2e.mjs`. One runnable script
+  that generates a Falcon-512 root, client-encrypts it, registers it with on-chain
+  proof-of-possession, opens an `AereAgentDID` with a revocable session key, and
+  sets a quantum-durable guardian committee. It is **read-only**: it reads live
+  chain state, **cross-checks the PoP / issuance / action challenges against the
+  on-chain views**, and prints the exact transactions each write flow would send —
+  nothing is signed with a funded key. Run:
+
+  ```bash
+  npm run build && node examples/pqc-identity-e2e.mjs
+  ```
+
+- **Reference wallet dApp** — `blocky-chain-forge/pqc-wallet/`. A single
+  self-contained HTML page (no external CDN, all crypto bundled inline) that walks
+  the same flow in the browser against the live read-only RPC. Build it with
+  `node pqc-wallet/build.mjs`; the output is served at `/pqc-wallet.html`.
+
+- **Project scaffolder** — `create-aere-pqc` (`aerenew/tools/create-aere-pqc`).
+  Generates a wired-up wallet or agent project:
+
+  ```bash
+  node aerenew/tools/create-aere-pqc/index.mjs my-pqc-wallet   # or --template agent
+  cd my-pqc-wallet && npm install && npm run dev
+  ```
+
+The `AerePQCSocialRecoveryClient` guardian committee (M-of-N NIST PQC keys, 48h
+timelock) uses the repo-shipped `AerePQCSocialRecoveryModule` contract; that module
+is **not yet deployed to mainnet**, so those flows construct calldata and derive the
+recovery challenge locally rather than reading a live module.
 
 ## Install
 
@@ -84,42 +195,150 @@ waere.on('Transfer', (from, to, value) => {
   }
 });
 
-// Stake 100 AERE in the 90-day locked staking tier (15% APY)
+// Delegated stake 100 AERE via the canonical AereStakingV2 pool
 const signer = new ethers.Wallet(process.env.PRIVATE_KEY!, provider);
-const locked = new ethers.Contract(
-  AERE_MAINNET.AereLockedStaking,
-  ['function stake(uint8 tier) payable returns (uint256)'],
+const staking = new ethers.Contract(
+  AERE_MAINNET.AereStakingV2,
+  ['function delegate(address validator) payable'],
   signer,
 );
-const tx = await locked.stake(1, { value: ethers.parseEther('100') });
+const tx = await staking.delegate(validatorAddress, { value: ethers.parseEther('100') });
 await tx.wait();
 ```
 
-## Roadmap (not in this release)
+## CLI (`aere`)
 
-These are referenced in the AERE whitepaper but **NOT yet deployed on chain 2800**:
+The SDK ships a small, read-only developer CLI. After `npm i @aere/sdk` it is on
+your path as `aere`; from a clone, build first (`npm run build`) and run
+`node dist/cli/aere-cli.js <command>`.
 
-- DEX: `AereSwapRouter` + bridged stablecoin + initial WAERE liquidity pool
-- Bridge: cross-chain relayer + counterparty contracts on Ethereum / BSC / Polygon
-- Lending market (collateralised AERE / WAERE)
-- Yield farm (LP rewards)
-- AereVesting (on-chain vesting schedules for Team / Strategic allocations)
-- AereInsurancePool, AereLaunchpad, AereAirdrop, AereSubscriptions
-- AereNameService (`.aere` registry)
-- ERC-4337 account abstraction stack (EntryPoint, SmartAccountFactory, Paymaster)
-- Payment channels, Lightning channels, HTLC
-- ZK rollups, Plasma child chains
-- AereTravelRule (MiCA-compliant VASP transfer disclosures)
+Every command is **read-only or purely local**. The CLI never signs a real
+transaction and never accepts a private key. Values are read live from the RPC
+and printed verbatim; on an RPC or connection error it writes to stderr and exits
+non-zero.
 
-Each of these has an existing front-end shell on `aere.network` displaying a "coming soon" notice until the underlying contract ships.
+```bash
+aere chain                        # chain id, block height, base fee, gas price, validators, peers
+aere block <number|latest>        # block summary: hash, parent, timestamp, tx count, gas, proposer
+aere tx <hash>                    # transaction + receipt summary
+aere addr <address>               # native balance, nonce, and code size
+aere pqc schemes                  # supported PQC schemes, precompiles, key/signature sizes
+aere pqc keygen --scheme <1-4>    # generate a PQC keypair locally (public key only)
+```
 
-## Architectural notes
+Options:
 
-- **Non-custodial.** End users hold their own keys. Consumer apps (e.g. Bank28) can use Privy / Magic / Web3Auth to provision wallets via email/social, then pass that signer into the SDK.
-- **Fiat rails are out of scope.** AERE is the on-chain settlement layer; fiat IBANs / cards / SEPA come from a BaaS partner (Striga, Baanx, Kulipa, etc.).
-- **Oracle is single-reporter today.** BTC/USD and ETH/USD feeds are pushed every 90s by a single reporter container. A second reporter is on the roadmap for redundancy.
-- **3 validators today.** QBFT fault tolerance is `f=0` at this validator count — single failure halts the chain until the validator returns. A path to 5 validators (f=1) is staged.
-- **AereBridge is 1-of-1 signer.** Multi-sig threshold expansion happens before any value flows.
+| Option | Applies to | Meaning |
+|---|---|---|
+| `--rpc <url>` | all chain commands | RPC endpoint (default `https://rpc.aere.network`) |
+| `--scheme <1\|2\|3\|4>` | `pqc keygen` | 1=Falcon-512, 2=Falcon-1024, 3=ML-DSA-44, 4=SLH-DSA-SHA2-128s |
+| `--show-secret` | `pqc keygen` | also print the secret key. Dangerous, off by default |
+| `--version`, `-V` | | print the SDK version |
+| `--help`, `-h` | any | usage (also `aere <command> --help`) |
+
+```bash
+$ aere chain
+AERE chain — https://rpc.aere.network
+  Chain ID        2800  (0xaf0)
+  Block height    9520927
+  Base fee        1.0 gwei
+  Gas price       1.0 gwei
+  Validators      7
+  Peers           7
+```
+
+## State window on the public RPC (read before pinning a historical block)
+
+Both public endpoints are **pruning full nodes**, not archive nodes.
+
+- Blocks, transactions, receipts, logs and `qbft_getValidatorsByBlockNumber` go back to **block 0**.
+- **World state is kept for only about the most recent 512 blocks**, roughly 4 minutes 25 seconds
+  at the measured 517 ms block interval. That bounds `eth_getBalance`, `eth_getCode`,
+  `eth_getStorageAt`, `eth_call`, `eth_getProof` and `eth_getTransactionCount`.
+
+Outside the window most methods say so: `eth_getBalance` / `eth_getCode` / `eth_getStorageAt`
+return `null`, and `eth_getProof` returns `-32000 World state unavailable`.
+**`eth_getTransactionCount` does not.** It returns `0x0`, which is well formed and
+indistinguishable from an account that has never transacted. Reproduce it yourself: block
+8,236,382 contains a transaction from `0xbeb33d20dfbbd49ec7ac1f617667f1f02dfd6465` with nonce
+123,063, and the endpoint still answers `0x0` for that address at that block.
+
+`StateWindowReader` returns a value or throws. It never returns a placeholder.
+
+```ts
+import { StateWindowReader, StateWindowError } from '@aere/sdk';
+
+const reader = new StateWindowReader((m, p) => provider.send(m, p));
+
+await reader.getTransactionCount(addr);              // latest: fine
+await reader.getBalance(addr, head - 100);           // inside the window: fine
+
+try {
+  await reader.getTransactionCount(addr, 8_236_382); // throws, never returns 0
+} catch (e) {
+  if (e instanceof StateWindowError) console.log(e.detail.reason);
+}
+
+// Has this account ever signed anything? Answered only where it can be answered.
+await reader.hasEverSigned(addr);   // { signed, nonce, atBlock, method }
+
+// Do not trust the 512 constant, measure it against the endpoint you are using.
+await reader.measureWindow();       // { head, deepestOkDepth: 511, firstFailDepth: 512 }
+```
+
+Three rules if you are not using the reader: read state at `latest`; check the depth before
+pinning a historical block; and never test a nonce for zero at a historical block.
+
+## Operational notes (honest state)
+
+- **Non-custodial.** End users hold their own keys. Consumer apps (wallets, card programs)
+  can use Privy / Magic / Web3Auth to provision wallets via email/social, then
+  pass that signer into the SDK, or use the seedless PQC wallet above.
+- **Fiat rails are out of scope.** AERE is the on-chain settlement layer; fiat
+  IBANs / cards / SEPA come from a BaaS partner (Striga, Baanx, Kulipa, etc.).
+- **Decentralization.** 7 QBFT validators give f=2 (the chain keeps producing
+  blocks while up to 2 validators are down), commit quorum 5 of 7. All 7 are
+  operated by the Foundation on a single client (Besu), so this is
+  fault-tolerance, not yet operator or client diversity. Broader validator
+  operators and a second client are roadmap.
+- **Foundation key, not a multisig.** `0x0243A4f47D44b40b65D33f20329dE20D00c6f3C3`
+  is a single-key EOA (zero bytecode on-chain), described here as a
+  Foundation-controlled account. A real Safe-style threshold multisig is roadmap,
+  not deployed. Governance contracts (Governor + Timelock + gAERE) are deployed
+  but own nothing until an audit-gated ownership transfer runs.
+- **Price oracle.** `AereOracleV2` enforces a minimum fresh-reporter quorum
+  (`getPrice` reverts below it) and supersedes the flawed V1, which returned a
+  median even with a single fresh reporter. The V1 contract stays the live read
+  source for existing consumers until a founder-supervised repoint. Treat the
+  live feed as single-reporter-grade until that repoint lands.
+- **Cross-chain bridging is not yet value-carrying.** The legacy `AereBridge`
+  reports `threshold()` == 1 on-chain and has no operational relayer. The current
+  approach is the Hyperlane-based `AereWarpRouteV3`, whose AERE side is deployed
+  but whose Ethereum leg awaits L1 bring-up. Do not route value across the bridge
+  until threshold expansion and a relayer are live.
+- **Audit status.** Contracts have had an internal self-audit (Slither, Aderyn,
+  Semgrep, Mythril, SMTChecker, Halmos, Medusa) and several confirmed findings
+  were fixed via the `*V2` corrected forks documented in `src/addresses.ts`. An
+  external third-party audit is still pending; do not read "audited" as external.
+- **Validity anchors.** The full-EVM validity anchors (`AereEVMValidityV2`,
+  `AereEVMValidityBatchV2`) are deployed and canonical-bound but not yet
+  exercised on mainnet (`provenCount()` reads 0 for both).
+
+## Roadmap (deployed but inert, or not yet live)
+
+Several contracts are on-chain but inert (holding no value, not wired live)
+pending a founder-supervised migration, and a few product surfaces are not yet
+deployed. Representative items:
+
+- Cross-chain relayer + Ethereum-side counterparties for the Warp Route / bridge
+- A real Safe-style Foundation multisig, and the audit-gated governance ownership
+  transfer
+- Multi-operator validator set and a second consensus client
+- External third-party security audit
+- Founder-supervised migrations for the `*V2` inert forks (sAEREv2, settlement
+  hub V2, delegate-7702 V2, and others; runbooks live under `aerenew/docs/`)
+
+Each contract's exact status is documented inline in `src/addresses.ts`.
 
 ## Source
 

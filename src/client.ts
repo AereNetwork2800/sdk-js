@@ -4,7 +4,7 @@ import {
 } from 'ethers';
 import { AERE_MAINNET } from './addresses.js';
 import {
-  ERC20_ABI, WAERE_ABI, STAKING_V2_ABI, STAKING_V1_ABI,
+  ERC20_ABI, WAERE_ABI, STAKING_V2_ABI, STAKING_V1_ABI, STAKING_DELEGATED_V2_ABI,
   IDENTITY_ABI, BRIDGE_ABI, FAUCET_ABI, SWAP_FACTORY_ABI, SWAP_PAIR_ABI,
 } from './abis.js';
 
@@ -17,7 +17,7 @@ export interface AereClientOptions {
 
 /**
  * Top-level AERE Network client. Provides a typed handle to every deployed contract
- * Bank28-class integrations need.
+ * consumer-wallet-class integrations need.
  *
  * @example
  *   const aere = new AereClient({ privateKey: process.env.PK });
@@ -77,7 +77,16 @@ export class AereClient {
     };
   }
 
-  /** AereLockedStaking — fixed-term locks · 4 tiers (30/90/180/365 days, 10/15/22/30% APY) */
+  /**
+   * AereLockedStaking — fixed-term locks · 4 tiers (30/90/180/365 days, 10/15/22/30% APY).
+   *
+   * HONEST STATUS: those APY constants are real and on-chain, and the contract is
+   * live and callable, but its reward reserve is UNFUNDED (rewardReserve() == 0),
+   * so no yield can be paid today. While the reserve cannot cover principal +
+   * reward, withdraw() at maturity reverts; principal stays recoverable via
+   * earlyExit(), which forfeits the reward. Do not surface these rates to users
+   * as an obtainable return without checking rewardReserve() first.
+   */
   get lockedStaking() {
     const c = this.contract(this.addresses.AereLockedStaking, STAKING_V2_ABI, true);
     return {
@@ -94,9 +103,13 @@ export class AereClient {
     };
   }
 
-  /** AereStaking V1 — delegated 8% APY staking */
+  /**
+   * @deprecated AereStaking V1 (0xAbDb01…0DEc) has five confirmed bugs (reward drain on
+   * top-up, locked validator self-stake, re-register unbond brick, ~5x APY underpay,
+   * uncredited commission) and 0 usage. Use {@link stakingV2}. Kept only for reference.
+   */
   get stakingV1() {
-    const c = this.contract(this.addresses.AereStaking, STAKING_V1_ABI, true);
+    const c = this.contract(this.addresses.AereStaking_v1_DEPRECATED, STAKING_V1_ABI, true);
     return {
       contract: c,
       delegate: (validator: string, amountWei: bigint) => c.delegate(validator, { value: amountWei }),
@@ -105,6 +118,35 @@ export class AereClient {
       balanceOf: (user: string) => c.balanceOf(user) as Promise<bigint>,
       pendingRewards: (user: string, validator: string) => c.pendingRewards(user, validator) as Promise<bigint>,
       currentAPR: () => c.currentAPR() as Promise<bigint>,
+    };
+  }
+
+  /**
+   * AereStakingV2 (0x1D95eF6D…55FC) — CANONICAL delegated stake pool (native AERE).
+   * Bug-fix redeploy of AereStaking: settle-on-top-up (no retroactive reward drain),
+   * deregisterValidator/claimUnbonded to recover self-stake, re-register preserves
+   * delegations, timestamp-based accrual at an owner-settable rewardRateBps (default
+   * 800 = 8% APY), and validator commission credited via claimCommission.
+   */
+  get stakingV2() {
+    const c = this.contract(this.addresses.AereStakingV2, STAKING_DELEGATED_V2_ABI, true);
+    return {
+      contract: c,
+      registerValidator: (commissionBps: number | bigint, selfStakeWei: bigint) =>
+        c.registerValidator(commissionBps, { value: selfStakeWei }),
+      deregisterValidator: () => c.deregisterValidator(),
+      delegate: (validator: string, amountWei: bigint) => c.delegate(validator, { value: amountWei }),
+      unbond: (validator: string, amount: bigint) => c.unbond(validator, amount),
+      claimUnbonded: () => c.claimUnbonded(),
+      claimRewards: (validator: string) => c.claimRewards(validator),
+      claimCommission: () => c.claimCommission(),
+      pendingRewards: (validator: string, delegator: string) =>
+        c.pendingRewards(validator, delegator) as Promise<bigint>,
+      rewardRateBps: () => c.rewardRateBps() as Promise<bigint>,
+      validators: (v: string) => c.validators(v),
+      delegations: (validator: string, delegator: string) => c.delegations(validator, delegator),
+      validatorCount: () => c.validatorCount() as Promise<bigint>,
+      totalStaked: () => c.totalStaked() as Promise<bigint>,
     };
   }
 
@@ -138,7 +180,12 @@ export class AereClient {
     };
   }
 
-  /** AereFaucet — 0.05 AERE drip per address per 24h */
+  /**
+   * AereFaucet — configured for a 0.05 AERE drip per address per 24h.
+   *
+   * HONEST STATUS: NOT FUNDED. The contract holds a zero balance, so claim()
+   * always reverts. There is currently no public way to obtain AERE.
+   */
   get faucet() {
     const c = this.contract(this.addresses.AereFaucet, FAUCET_ABI, true);
     return {
@@ -176,7 +223,7 @@ export class AereClient {
     return tx.hash;
   }
 
-  /** Convenience: aggregate a Bank28-style multi-asset balance for a user (AERE + WAERE) */
+  /** Convenience: aggregate a wallet-style multi-asset balance for a user (AERE + WAERE) */
   async getPortfolio(user: string): Promise<{
     aere: bigint;
     waere: bigint;

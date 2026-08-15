@@ -153,6 +153,14 @@ export class AereZKScreenClient {
 }
 
 /* ===================== AereAIProof ================================ */
+/* SIGNED ATTESTATIONS, NOT ZERO-KNOWLEDGE PROOFS. Despite the contract name, an
+ * anchored record is an EIP-712 ECDSA signature: it establishes that the key
+ * registered for `modelId` SAID a given inputHash produced a given outputHash. It
+ * does NOT establish that any model ran, nor that the output is correct.
+ * `registerModel` is permissionless and first-come, so a `modelId` is squattable
+ * and carries no inherent provenance meaning; callers MUST bind a modelId to a
+ * real provider out of band and re-check after any signer rotation. For an actual
+ * proof of inference see AereZKMLVerifier. */
 
 const AI_SEL = {
   models:             '0x88e98b22',  // models(bytes32)
