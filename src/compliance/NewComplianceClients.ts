@@ -125,23 +125,23 @@ const POOL_SEL = {
   publishAssociationRoot: '0x9f92a5b1',
   withdraw: '0xb7433691',
   // R5/R6 additions
-  proposeAssociationRoot: '0x73fc3b6a',   // proposeAssociationRoot(bytes32)
+  proposeAssociationRoot: '0xcca5d27b',   // proposeAssociationRoot(bytes32)
   challengeAssociationRoot: '0x45cb9085', // challengeAssociationRoot(bytes32,string) — bond required
   dismissAssociationRootChallenge: '0x793819b9',
-  associationRootProposedAt:   '0x68c46b72',
-  associationRootChallenged:   '0x8a76c7c8',
-  associationRootDismissCount: '0x6c7560c8',
-  associationRootChallenger:   '0xbb84a4c8',
+  associationRootProposedAt:   '0xaff8a8bd',  // associationRootProposedAt(bytes32)
+  associationRootChallenged:   '0x7cb2674e',  // associationRootChallenged(bytes32)
+  associationRootDismissCount: '0x5b2aa748',  // associationRootDismissCount(bytes32)
+  associationRootChallenger:   '0x957d8c14',  // associationRootChallenger(bytes32)
   CHALLENGE_BOND:              '0x9790ce71',
-  MAX_DISMISSALS_PER_ROOT:     '0x9c9eea4f',
-  CHALLENGE_BOND_BURN:         '0x9f3098ff',
-  BOND_TOKEN:                  '0x10ee36c5',
-  isKnownRoot:                 '0x2b7ac3f3',
-  getLastRoot:                 '0x4cf088d9',
-  ROOT_HISTORY_SIZE:           '0xb0d3e9b4',
-  TREE_DEPTH:                  '0x7d9f6c6f',
-  nextLeafIndex:               '0x3b15aabf',
-  ASSOCIATION_ROOT_CHALLENGE_WINDOW: '0x37dd9e6c',
+  MAX_DISMISSALS_PER_ROOT:     '0xde2ccfa5',  // MAX_DISMISSALS_PER_ROOT()
+  CHALLENGE_BOND_BURN:         '0xf10dca34',  // CHALLENGE_BOND_BURN()
+  BOND_TOKEN:                  '0xf21b52e5',  // BOND_TOKEN()
+  isKnownRoot:                 '0x6d9833e3',  // isKnownRoot(bytes32)
+  getLastRoot:                 '0xba70f757',  // getLastRoot()
+  ROOT_HISTORY_SIZE:           '0xcd87a3b4',  // ROOT_HISTORY_SIZE()
+  TREE_DEPTH:                  '0xf1650536',  // TREE_DEPTH()
+  nextLeafIndex:               '0x0be4f422',  // nextLeafIndex()
+  ASSOCIATION_ROOT_CHALLENGE_WINDOW: '0x03cf6363',  // ASSOCIATION_ROOT_CHALLENGE_WINDOW()
 } as const;
 
 export class AereCompliancePoolClient {

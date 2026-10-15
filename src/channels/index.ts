@@ -51,15 +51,15 @@ function encDynBytes(hex: string): { offset: bigint; encoded: string } {
 }
 
 const SEL = {
-  CHALLENGE_WINDOW:   '0xe9333e75',
-  channels:           '0xb29a8140',  // channels(bytes32)
-  open:               '0x73c0d3a9',  // open(address,address,address,uint256,uint256)
-  cooperativeClose:   '0xa9fbe4b6',  // cooperativeClose(ChannelState,bytes,bytes)
-  startChallenge:     '0xd1e26000',  // startChallenge(ChannelState,bytes,bytes)
-  overrideChallenge:  '0x44b04beb',  // overrideChallenge(ChannelState,bytes,bytes)
-  finalize:           '0x6e3e98bf',  // finalize(bytes32)
-  settleHtlc:         '0xa84f3c0e',  // settleHtlc(bytes32,bytes)
-  withdraw:           '0x51cff8d9',  // withdraw(bytes32)
+  CHALLENGE_WINDOW:   '0xd62aad29',  // CHALLENGE_WINDOW()
+  channels:           '0x7a7ebd7b',  // channels(bytes32)
+  open:               '0xf9bff880',  // open(address,address,address,uint256,uint256)
+  cooperativeClose:   '0xeb8edd09',  // cooperativeClose((bytes32,uint256,uint256,uint256,uint256,uint256,bytes32,uint256),bytes,bytes)
+  startChallenge:     '0x1b6a88c1',  // startChallenge((bytes32,uint256,uint256,uint256,uint256,uint256,bytes32,uint256),bytes,bytes)
+  overrideChallenge:  '0x70c84312',  // overrideChallenge((bytes32,uint256,uint256,uint256,uint256,uint256,bytes32,uint256),bytes,bytes)
+  finalize:           '0x92584d80',  // finalize(bytes32)
+  settleHtlc:         '0x9be71c4d',  // settleHtlc(bytes32,bytes)
+  withdraw:           '0x8e19899e',  // withdraw(bytes32)
 } as const;
 
 export class AereStateChannelsClient {

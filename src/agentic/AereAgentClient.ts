@@ -8,14 +8,14 @@ export interface Eip1193Provider {
 
 // 4-byte selectors (precomputed; never call eth_sign just to derive them).
 const SEL = {
-  registerAgent: '0xa30b3acc',     // registerAgent(address,bytes32,bytes32,uint128,uint128,uint128,string)
-  setSigner:     '0x6c19e783',     // setSigner(uint256,address)
-  setRateLimits: '0x44dec0e2',     // setRateLimits(uint256,uint128,uint128,uint128)
-  setPaused:     '0x8456db15',     // setPaused(uint256,bool)
-  topUp:         '0xc35a8e8b',     // topUp(uint256,address,uint256)
-  withdraw:      '0x069a89ec',     // withdraw(uint256,address,uint256,address)
-  signerOf:      '0x9f9eb5b1',     // signerOf(uint256) view returns (address)
-  balances:      '0xa7263000',     // balances(uint256,address) view returns (uint256)
+  registerAgent: '0x8d471e06',     // registerAgent(address,bytes32,bytes32,uint128,uint128,uint128,string)
+  setSigner:     '0x85267907',     // setSigner(uint256,address)
+  setRateLimits: '0x70c4e4df',     // setRateLimits(uint256,uint128,uint128,uint128)
+  setPaused:     '0xdaff97b5',     // setPaused(uint256,bool)
+  topUp:         '0x16645824',     // topUp(uint256,address,uint256)
+  withdraw:      '0x5f0f48bd',     // withdraw(uint256,address,uint256,address)
+  signerOf:      '0x5161fdf5',     // signerOf(uint256) view returns (address)
+  balances:      '0x1f320331',     // balances(uint256,address) view returns (uint256)
 } as const;
 
 function pad32Hex(hex: string): string {
@@ -175,7 +175,7 @@ export function buildAuthTypedData(opts: {
   };
 }
 
-const SEL_SETTLE = '0x0c0a40c3'; // settle(uint256,address,address,uint256,bytes32,uint256,uint256,bytes)
+const SEL_SETTLE = '0xdf3beb47'; // settle(uint256,address,address,uint256,bytes32,uint256,uint256,bytes)
 
 export class AERE402SettlementClient {
   constructor(public readonly provider: Eip1193Provider, public readonly facilitator: string) {}

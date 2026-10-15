@@ -35,27 +35,56 @@ function encodeDynamicBytes(hex: string): { offset: string; body: string } {
 }
 
 /* ===================== AereSanctionsRegistry ====================== */
+/* 2026-10-15 (D-512): this client called currentRoot() and an isSanctioned(address,uint16,bytes32[]) that the deployed
+ * contract does not have. The registry keeps one Merkle root per epoch: read latestEpoch(), the root and state of an epoch
+ * through snapshotStatus(uint256), and check an address with a Merkle proof against a given or the latest attested epoch. */
 
 const SANCT_SEL = {
-  currentRoot:        '0x6f29ed46',  // currentRoot()
-  isSanctioned:       '0x7ad8e02b',  // isSanctioned(address,uint16,bytes32[])
-  commitRoot:         '0x9b30b9ae',  // commitRoot(bytes32,uint16,string) — placeholder
+  latestEpoch:        '0x9cb118bf',  // latestEpoch()
+  snapshotStatus:     '0x3d1146fa',  // snapshotStatus(uint256)
+  isSanctioned:       '0x7acc3cf1',  // isSanctioned(uint256,address,uint16,bytes32[])
+  isSanctionedLatest: '0xf6035837',  // isSanctionedLatest(address,uint16,bytes32[])
 } as const;
+
+/** list ids as defined by the contract (LIST_OFAC_SDN = 1, ...). */
+export const SANCTIONS_LIST = { OFAC_SDN: 1, OFAC_SSI: 2, EU_CONSOLIDATED: 3, UK_HMT: 4, UN_CONSOLIDATED: 5 } as const;
+
+const encProof = (proof: string[]) => encUint(BigInt(proof.length)) + proof.map(encBytes32).join('');
 
 export class AereSanctionsRegistryClient {
   constructor(public readonly provider: RpcProvider, public readonly address: string) {}
 
-  async currentRoot(): Promise<string> {
-    return await ethCall(this.provider, this.address, SANCT_SEL.currentRoot);
+  async latestEpoch(): Promise<bigint> {
+    return BigInt(await ethCall(this.provider, this.address, SANCT_SEL.latestEpoch));
+  }
+
+  /** Root committed for `epoch` (default: the latest epoch). The registry holds one snapshot per epoch. */
+  async currentRoot(epoch?: bigint): Promise<string> {
+    const e = epoch ?? await this.latestEpoch();
+    const res = await ethCall(this.provider, this.address, SANCT_SEL.snapshotStatus + encUint(e));
+    return '0x' + res.replace(/^0x/, '').slice(0, 64);
+  }
+
+  /** True iff the proof shows `addr` on `listId` in snapshot `epoch` AND that snapshot is attested. */
+  async isSanctioned(epoch: bigint, addr: string, listId: number, proof: string[]): Promise<boolean> {
+    const data = SANCT_SEL.isSanctioned + encUint(epoch) + encAddr(addr) + pad32(listId.toString(16)) + encUint(4n * 32n) + encProof(proof);
+    return BigInt(await ethCall(this.provider, this.address, data)) === 1n;
+  }
+
+  /** Same check against the latest attested epoch; returns the verdict and that epoch (0 if none is attested). */
+  async isSanctionedLatest(addr: string, listId: number, proof: string[]): Promise<{ sanctioned: boolean; attestedEpoch: bigint }> {
+    const data = SANCT_SEL.isSanctionedLatest + encAddr(addr) + pad32(listId.toString(16)) + encUint(3n * 32n) + encProof(proof);
+    const res = (await ethCall(this.provider, this.address, data)).replace(/^0x/, '');
+    return { sanctioned: BigInt('0x' + res.slice(0, 64)) === 1n, attestedEpoch: BigInt('0x' + res.slice(64, 128)) };
   }
 }
 
 /* ===================== ChainalysisOracleWrapper =================== */
 
 const CHAIN_SEL = {
-  isSanctioned: '0xdf592f7d',  // isSanctioned(address)
-  upstream:     '0x6c0360eb',  // upstream()
-  locked:       '0xcf30901',   // locked()
+  isSanctioned:   '0xdf592f7d',  // isSanctioned(address)
+  upstreamOracle: '0xff132a15',  // upstreamOracle()
+  locked:         '0xcf309012',  // locked()
 } as const;
 
 export class ChainalysisOracleWrapperClient {
@@ -70,32 +99,44 @@ export class ChainalysisOracleWrapperClient {
       return true; // fails closed
     }
   }
+
+  /** The upstream oracle the wrapper forwards to; the zero address means none is configured and every call fails closed. */
+  async upstreamOracle(): Promise<string> {
+    return '0x' + (await ethCall(this.provider, this.address, CHAIN_SEL.upstreamOracle)).slice(-40);
+  }
 }
 
 /* ===================== AereTravelRuleHashRegistry ================= */
+/* 2026-10-15 (D-512): this client read committedHashes(bytes32) and status(bytes32), which the contract does not have.
+ * Commitments are numbered: read one by id through commitments(uint256). */
 
 const TRR_SEL = {
-  committedHashes: '0x6c5e6e95',  // committedHashes(bytes32)
-  status:          '0x200d2ed2',  // status(bytes32)
+  commitments:      '0x49ce8997',  // commitments(uint256)
+  nextCommitmentId: '0x5ac48e6d',  // nextCommitmentId()
 } as const;
 
 export class AereTravelRuleHashRegistryClient {
   constructor(public readonly provider: RpcProvider, public readonly address: string) {}
 
-  /** State enum: 0=Unknown, 1=Committed, 2=Acknowledged, 3=Disputed. */
-  async status(hash: string): Promise<number> {
-    const res = await ethCall(this.provider, this.address, TRR_SEL.status + encBytes32(hash));
-    return Number(BigInt(res));
+  async nextCommitmentId(): Promise<bigint> {
+    return BigInt(await ethCall(this.provider, this.address, TRR_SEL.nextCommitmentId));
+  }
+
+  /** State of commitment `id`: 0=Committed, 1=Acknowledged, 2=Disputed (the contract's State enum). */
+  async status(id: bigint): Promise<number> {
+    const res = (await ethCall(this.provider, this.address, TRR_SEL.commitments + encUint(id))).replace(/^0x/, '');
+    // words: payloadHash, originatorVasp, beneficiaryVasp, threshold, committedAt, statusUpdatedAt, state, offset(disputeReason)
+    return Number(BigInt('0x' + res.slice(6 * 64, 7 * 64)));
   }
 }
 
 /* ===================== AereForensicEventRegistry ================== */
 
 const FORENSIC_SEL = {
-  subjectAlertCount:         '0x7c1d3d0a',  // subjectAlertCount(address)
-  recentConfirmedAlertCount: '0x44e3a39d',  // recentConfirmedAlertCount(address,uint8,uint256)
-  nextBotId:                 '0xf4cae09e',  // nextBotId()
-  nextAlertId:               '0xa0d49d3a',  // nextAlertId()
+  subjectAlertCount:         '0x3fa664d6',  // subjectAlertCount(address)
+  recentConfirmedAlertCount: '0xd9f77c99',  // recentConfirmedAlertCount(address,uint8,uint256)
+  nextBotId:                 '0x6fc0c79d',  // nextBotId()
+  nextAlertId:               '0x260be2a2',  // nextAlertId()
 } as const;
 
 export class AereForensicEventRegistryClient {
@@ -116,9 +157,9 @@ export class AereForensicEventRegistryClient {
 /* ===================== AereZKScreen =============================== */
 
 const ZK_SEL = {
-  isCleared:     '0xb6a5d7de',  // isCleared(address,bytes32,uint256)
-  clearedAt:     '0xc5f4dec0',  // clearedAt(address,bytes32)
-  submitProof:   '0x77a91da7',  // submitProof(bytes32,bytes,bytes)
+  isCleared:     '0x011f0451',  // isCleared(address,bytes32,uint256)
+  clearedAt:     '0xedddc71f',  // clearedAt(address,bytes32)
+  submitProof:   '0xeb90e2cb',  // submitProof(bytes32,bytes,bytes)
 } as const;
 
 export class AereZKScreenClient {
@@ -163,10 +204,10 @@ export class AereZKScreenClient {
  * proof of inference see AereZKMLVerifier. */
 
 const AI_SEL = {
-  models:             '0x88e98b22',  // models(bytes32)
-  attestationCount:   '0x8b2c3a99',  // attestationCount(bytes32)
-  registerModel:      '0xa9b5a9eb',  // registerModel(bytes32,address,string)
-  anchor:             '0x5b9babe0',  // anchor(bytes32,bytes32,bytes32,bytes32,uint256,uint256,bytes)
+  models:             '0xe236f46b',  // models(bytes32)
+  attestationCount:   '0xd65ddd52',  // attestationCount(bytes32)
+  registerModel:      '0x31c0953b',  // registerModel(bytes32,address,string)
+  anchor:             '0x10912ffc',  // anchor(bytes32,bytes32,bytes32,bytes32,uint256,uint256,bytes)
 } as const;
 
 export class AereAIProofClient {

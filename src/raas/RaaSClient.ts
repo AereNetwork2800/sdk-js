@@ -27,19 +27,19 @@ async function ethSend(p: RpcProvider, from: string, to: string, data: string, v
 
 const FAC_SEL = {
   // immutable views
-  BOND_TOKEN:               '0x18b13f55',  // BOND_TOKEN()
-  SINK:                     '0xf4f3b200',  // SINK()
-  REGISTRATION_BOND:        '0x4b094c4b',  // REGISTRATION_BOND()
-  MIN_SINK_BPS:             '0x9dabd040',  // MIN_SINK_BPS()
-  DEFAULT_CHALLENGE_WINDOW: '0x8e8a6f3a',  // DEFAULT_CHALLENGE_WINDOW()
-  FOUNDATION:               '0x4d09f93e',  // FOUNDATION()
+  BOND_TOKEN:               '0xf21b52e5',  // BOND_TOKEN()
+  SINK:                     '0xae9fc205',  // SINK()
+  REGISTRATION_BOND:        '0xc89d37de',  // REGISTRATION_BOND()
+  MIN_SINK_BPS:             '0x354ec275',  // MIN_SINK_BPS()
+  DEFAULT_CHALLENGE_WINDOW: '0xda493740',  // DEFAULT_CHALLENGE_WINDOW()
+  FOUNDATION:               '0x65df2e51',  // FOUNDATION()
   // state views
-  rollups:                  '0xdcecb8e3',  // rollups(bytes32)
-  rollupCount:              '0xff19a3a4',  // rollupCount()
+  rollups:                  '0x59a181dc',  // rollups(bytes32)
+  rollupCount:              '0xf4e92675',  // rollupCount()
   // writes
-  registerRollup:           '0xbb4ab86c',  // registerRollup(bytes32,address,address,address,uint16,uint16,uint16,uint256,uint64,string)
-  updateMetadata:           '0xa1ae9b0e',  // updateMetadata(bytes32,string)
-  exitRollup:               '0x73db2bba',  // exitRollup(bytes32,address,uint64,bytes)
+  registerRollup:           '0x3878aaf1',  // registerRollup(bytes32,address,address,address,uint16,uint16,uint16,uint256,uint64,uint64,string)  (AereRaaSFactoryV2)
+  updateMetadata:           '0xa375765e',  // updateMetadata(bytes32,string)
+  exitRollup:               '0x72fbb1bb',  // exitRollup(bytes32,address,uint64,bytes)
 } as const;
 
 export class AereRaaSFactoryClient {
@@ -73,7 +73,8 @@ export class AereRaaSFactoryClient {
       rollupBps: number;
       sequencerBps: number;
       minChallengeBond: bigint;
-      challengeWindow: number;
+      challengeWindow: number; // seconds; 0 = the factory's DEFAULT_CHALLENGE_WINDOW
+      defenseGrace?: number;   // seconds; 0 or omitted = the factory's DEFAULT_DEFENSE_GRACE (AereRaaSFactoryV2)
       metadataUri: string;
     }
   ): Promise<string> {
@@ -88,7 +89,8 @@ export class AereRaaSFactoryClient {
       encUint(BigInt(opts.sequencerBps)) +
       encUint(opts.minChallengeBond) +
       encUint(BigInt(opts.challengeWindow)) +
-      encUint(0x140n); // 10 head slots * 32 = 320 = 0x140
+      encUint(BigInt(opts.defenseGrace ?? 0)) +
+      encUint(0x160n); // 11 head slots * 32 = 352 = 0x160
     const padded = Buffer.alloc(Math.ceil(meta.length / 32) * 32);
     meta.copy(padded);
     const dyn = encUint(BigInt(meta.length)) + padded.toString('hex');
@@ -100,28 +102,28 @@ export class AereRaaSFactoryClient {
 /* ============================ Settlement ============================= */
 
 const SET_SEL = {
-  ROLLUP_ID:           '0x7b0a4eb1',  // ROLLUP_ID()
-  SINK:                '0xf4f3b200',  // SINK()
-  DEBT_TOKEN:          '0xea5b5ddf',  // DEBT_TOKEN()
-  CHALLENGE_WINDOW:    '0x7a6a4abe',  // CHALLENGE_WINDOW()
-  SINK_BPS:            '0xb3f54bdd',  // SINK_BPS()
-  ROLLUP_BPS:          '0xc70aa727',  // ROLLUP_BPS()
-  SEQUENCER_BPS:       '0xe35d8b85',  // SEQUENCER_BPS()
-  rollupOwner:         '0x0e8d63c0',  // rollupOwner()
-  sequencer:           '0x42d1de27',  // sequencer()
-  latestEpoch:         '0x6f6db00f',  // latestEpoch()
-  latestFinalisedEpoch:'0x3aac4670',  // latestFinalisedEpoch()
-  isFinalised:         '0x3a8a4a3e',  // isFinalised(uint256)
-  totalRevenueSettled: '0xf3b6db95',  // totalRevenueSettled()
+  ROLLUP_ID:           '0xb5ed5559',  // ROLLUP_ID()
+  SINK:                '0xae9fc205',  // SINK()
+  DEBT_TOKEN:          '0x854db43c',  // DEBT_TOKEN()
+  CHALLENGE_WINDOW:    '0xd62aad29',  // CHALLENGE_WINDOW()
+  SINK_BPS:            '0x10dbc17d',  // SINK_BPS()
+  ROLLUP_BPS:          '0x7c103fdc',  // ROLLUP_BPS()
+  SEQUENCER_BPS:       '0x9d09bcd5',  // SEQUENCER_BPS()
+  rollupOwner:         '0x7c3a72a0',  // rollupOwner()
+  sequencer:           '0x5c1bba38',  // sequencer()
+  latestEpoch:         '0x9cb118bf',  // latestEpoch()
+  latestFinalisedEpoch:'0x24b5e709',  // latestFinalisedEpoch()
+  isFinalised:         '0xc7a9b0ed',  // isFinalised(uint256)
+  totalRevenueSettled: '0x335d152b',  // totalRevenueSettled()
 
-  proposeStateRoot:    '0x9e706b08',  // proposeStateRoot(uint256,bytes32,bytes32)
-  advanceFinalisation: '0xb78f2ebd',  // advanceFinalisation()
-  challenge:           '0x8da548fa',  // challenge(uint256,uint256,bytes32)
-  resolveChallenge:    '0x437f2ba0',  // resolveChallenge(uint256,bool)
-  resolveChallengeExpired: '0xb1cc5a3d',  // resolveChallengeExpired(uint256)
-  settleRevenue:       '0xc7c1aa8c',  // settleRevenue(uint256)
-  setSequencer:        '0xa6f9dae1',  // setSequencer(address)
-  transferOwner:       '0xc6dad082',  // transferOwner(address)
+  proposeStateRoot:    '0xe871f194',  // proposeStateRoot(uint256,bytes32,bytes32)
+  advanceFinalisation: '0x51f09e3b',  // advanceFinalisation()
+  challenge:           '0xe0f7c5ae',  // challenge(uint256,uint256,bytes32)
+  resolveChallenge:    '0x94a754e0',  // resolveChallenge(uint256,bool)
+  resolveChallengeExpired: '0x5454e09a',  // resolveChallengeExpired(uint256)
+  settleRevenue:       '0xe3c22c42',  // settleRevenue(uint256)
+  setSequencer:        '0x2547fa3e',  // setSequencer(address)
+  transferOwner:       '0x4fb2e45d',  // transferOwner(address)
 } as const;
 
 export class AereRollupSettlementClient {

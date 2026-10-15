@@ -5,8 +5,18 @@ live AERE L1 (chain ID 2800): the DeFi, agentic-settlement, compliance,
 account-abstraction and post-quantum contract surface, the seedless hybrid PQC
 wallet, and AERE's native NIST post-quantum precompiles.
 
-**SDK version:** 0.16.12
-**Last updated:** 2026-08-19 (consensus and network facts; the rest is as of 2026-07-16)
+**SDK version:** 0.16.13
+**Last updated:** 2026-10-15 (network facts, state window, client selectors; the rest is as of 2026-07-16)
+
+**0.16.13, 2026-10-15: client selectors repaired.** Until this release about 130 hand-written function selectors in ten
+clients (RaaS, Sink, Agent and x402 settlement, state channels, compliance, lending, the compliant pool) did not match
+the deployed contracts, so calls through them reverted. Every selector is now the keccak of a signature in the compiled
+ABI, checked by a gate on each change, and `src/test/selectors-live.ts` reads the deployed contracts through the shipped
+clients. API changes: `AereSanctionsRegistryClient` gains `latestEpoch()`, `isSanctioned(epoch, ...)` and
+`isSanctionedLatest(...)`, and `currentRoot(epoch?)` now reads the root of an epoch; `ChainalysisOracleWrapperClient`
+gains `upstreamOracle()`; `AereTravelRuleHashRegistryClient.status` takes a commitment id; `AereInsuranceFundClient`
+registers a market in two steps, `proposeMarket` then `registerMarket`; `AereRaaSFactoryClient.registerRollup` targets
+the canonical `AereRaaSFactoryV2` and accepts an optional `defenseGrace`.
 **Network state at this release:** 35+ typed contract clients over a canonical
 address book of 130+ live contracts on chain 2800.
 
@@ -18,10 +28,10 @@ address book of 130+ live contracts on chain 2800.
 |---|---|
 | Chain name | AERE Network |
 | Chain ID | 2800 (`0xAF0`) |
-| Consensus | Hyperledger Besu QBFT, classical secp256k1 ECDSA |
-| Validators | 7, Byzantine-fault tolerance f=2, commit quorum 5 of 7 |
-| Operator / client diversity | Single operator (Foundation), single client (Besu) today |
-| Block period | 0.5 s (500 ms) target, sub-second deterministic finality |
+| Consensus | QBFT; per-block finality on classical secp256k1 ECDSA commit seals, with post-quantum validator seals on consensus messages and a post-quantum certificate under every 32nd block's hash (details on aere.network) |
+| Validators | 10 since 2026-09-11, Byzantine-fault tolerance f=3, commit quorum 7 of 10 |
+| Operator / client diversity | Single operator (the Foundation); two client implementations, Besu-derived and Nethermind-derived (one validator, since 2026-09-11) |
+| Block period | 0.5 s target; measured 0.62 s (median of five 20,000-block windows, 2026-10-15); deterministic finality |
 | Native token | AERE (18 decimals) |
 | Max supply | 2,800,000,000 AERE (capped at genesis-v2, 2026-05-07) |
 | EVM ruleset | Pectra + Fusaka opcode and precompile set (Besu), plus five AERE post-quantum precompiles; not full parity with Ethereum mainnet (the beacon-chain system contracts, e.g. EIP-4788 beacon roots, have no code on chain 2800) |
@@ -245,28 +255,31 @@ Options:
 $ aere chain
 AERE chain — https://rpc.aere.network
   Chain ID        2800  (0xaf0)
-  Block height    9520927
-  Base fee        1.0 gwei
-  Gas price       1.0 gwei
-  Validators      7
-  Peers           7
+  Block height    22945693
+  Base fee        1.0 gwei  (1000000000 wei)
+  Gas price       1.0 gwei  (1000000000 wei)
+  Validators      10
+    - 0x38fb1510d4d11624564a74e6ebfd752e666849c3
+    ...
 ```
+(Output of 2026-10-15. Since block 20,836,228 the validator list holds post-quantum validator ids, not ECDSA addresses.)
 
 ## State window on the public RPC (read before pinning a historical block)
 
 Both public endpoints are **pruning full nodes**, not archive nodes.
 
 - Blocks, transactions, receipts, logs and `qbft_getValidatorsByBlockNumber` go back to **block 0**.
-- **World state is kept for only about the most recent 512 blocks**, roughly 4 minutes 25 seconds
-  at the measured 517 ms block interval. That bounds `eth_getBalance`, `eth_getCode`,
+- **World state is kept for only about the most recent 512 blocks**, roughly 5 minutes 17 seconds
+  at the 0.62 s block interval measured on 2026-10-15. That bounds `eth_getBalance`, `eth_getCode`,
   `eth_getStorageAt`, `eth_call`, `eth_getProof` and `eth_getTransactionCount`.
 
-Outside the window most methods say so: `eth_getBalance` / `eth_getCode` / `eth_getStorageAt`
-return `null`, and `eth_getProof` returns `-32000 World state unavailable`.
-**`eth_getTransactionCount` does not.** It returns `0x0`, which is well formed and
-indistinguishable from an account that has never transacted. Reproduce it yourself: block
-8,236,382 contains a transaction from `0xbeb33d20dfbbd49ec7ac1f617667f1f02dfd6465` with nonce
-123,063, and the endpoint still answers `0x0` for that address at that block.
+Outside the window both public endpoints now say so for every state method: measured on 2026-10-15,
+`eth_getTransactionCount`, `eth_getBalance` and `eth_getProof` all return `-32000 World state unavailable`.
+Until October 2026 they did not: `eth_getBalance` / `eth_getCode` / `eth_getStorageAt` returned `null`, and
+**`eth_getTransactionCount` returned `0x0`**, well formed and indistinguishable from an account that has
+never transacted (block 8,236,382 holds a transaction from `0xbeb33d20dfbbd49ec7ac1f617667f1f02dfd6465` with
+nonce 123,063, and the endpoint answered `0x0` for that address at that block). Other endpoints and other
+node versions may still answer that way, which is why the reader below keeps its guards.
 
 `StateWindowReader` returns a value or throws. It never returns a placeholder.
 
@@ -301,11 +314,11 @@ pinning a historical block; and never test a nonce for zero at a historical bloc
   pass that signer into the SDK, or use the seedless PQC wallet above.
 - **Fiat rails are out of scope.** AERE is the on-chain settlement layer; fiat
   IBANs / cards / SEPA come from a BaaS partner (Striga, Baanx, Kulipa, etc.).
-- **Decentralization.** 7 QBFT validators give f=2 (the chain keeps producing
-  blocks while up to 2 validators are down), commit quorum 5 of 7. All 7 are
-  operated by the Foundation on a single client (Besu), so this is
-  fault-tolerance, not yet operator or client diversity. Broader validator
-  operators and a second client are roadmap.
+- **Decentralization.** 10 QBFT validators give f=3 (the chain keeps producing
+  blocks while up to 3 validators are down), commit quorum 7 of 10. All 10 are
+  operated by the Foundation; nine run the Besu-derived client and one, since
+  2026-09-11, the Nethermind-derived client. That is fault tolerance and a second
+  code base, not yet operator diversity: independent validator operators are roadmap.
 - **Foundation key, not a multisig.** `0x0243A4f47D44b40b65D33f20329dE20D00c6f3C3`
   is a single-key EOA (zero bytecode on-chain), described here as a
   Foundation-controlled account. A real Safe-style threshold multisig is roadmap,

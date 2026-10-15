@@ -19,13 +19,13 @@ async function ethSend(p: RpcProvider, from: string, to: string, data: string): 
 }
 
 const SEL = {
-  PAYOUT_TOKEN:     '0x935ca8e6',  // PAYOUT_TOKEN()
-  ORACLE:           '0x7dc0d1d0',  // ORACLE()
-  FOUNDATION:       '0x4d09f93e',  // FOUNDATION()
-  configs:          '0x1d12be96',  // configs(address)
-  states:           '0xb95da3ec',  // states(address)
-  periodRemaining:  '0x3aff0d34',  // periodRemaining(address)
-  payoutLiquidity:  '0x8b8a55be',  // payoutLiquidity()
+  PAYOUT_TOKEN:     '0xe2f6f511',  // PAYOUT_TOKEN()
+  ORACLE:           '0x38013f02',  // ORACLE()
+  FOUNDATION:       '0x65df2e51',  // FOUNDATION()
+  configs:          '0xfce89878',  // configs(address)
+  states:           '0x02a22337',  // states(address)
+  periodRemaining:  '0x0a41950f',  // periodRemaining(address)
+  payoutLiquidity:  '0x875d90e6',  // payoutLiquidity()
   redeem:           '0x1e9a6950',  // redeem(address,uint256)
 } as const;
 

@@ -33,20 +33,20 @@ export interface AereSinkConfig {
 // 4-byte function selectors. Computed once at module load and held constant.
 // (Verified via cast sig-of <name>().)
 const SEL = {
-  AERE:              '0x1cc59c1b',  // AERE()
-  BURN_VAULT:        '0x4e7eee76',  // BURN_VAULT()
-  SAERE_VAULT:       '0xc46aedd7',  // SAERE_VAULT()
-  DEX_ROUTER:        '0x3b1664c1',  // DEX_ROUTER()
-  BURN_BPS:          '0x9748d6c0',  // BURN_BPS()
-  BUYBACK_BPS:       '0xb56fcecf',  // BUYBACK_BPS()
-  STAKER_YIELD_BPS:  '0xc77b3402',  // STAKER_YIELD_BPS()
-  MAX_SLIPPAGE_BPS:  '0xfb6fb1f9',  // MAX_SLIPPAGE_BPS()
+  AERE:              '0xe3b11fda',  // AERE()
+  BURN_VAULT:        '0x25bad93c',  // BURN_VAULT()
+  SAERE_VAULT:       '0x4f0a5e94',  // SAERE_VAULT()
+  DEX_ROUTER:        '0x7af11ac0',  // DEX_ROUTER()
+  BURN_BPS:          '0xa37a9fc0',  // BURN_BPS()
+  BUYBACK_BPS:       '0x1a17db67',  // BUYBACK_BPS()
+  STAKER_YIELD_BPS:  '0x7a03922d',  // STAKER_YIELD_BPS()
+  MAX_SLIPPAGE_BPS:  '0xe229cd76',  // MAX_SLIPPAGE_BPS()
 } as const;
 
 // flush(address,uint256) — for write
-const FLUSH_SELECTOR = '0x6cd5c39b';
+const FLUSH_SELECTOR = '0x96fd1c42';
 // sweepDust(address) — for write
-const SWEEP_DUST_SELECTOR = '0xeb1a0a96';
+const SWEEP_DUST_SELECTOR = '0xac7ad478';
 
 /* ----------------------------- helper functions ---------------------------- */
 

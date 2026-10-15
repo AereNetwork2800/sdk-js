@@ -135,10 +135,10 @@ export class AereAIReputationClient {
 const INFER_SEL = {
   modelEpochCount: '0xf407005b',
   modelOf: '0x1548a0e9',
-  epochOf: '0xc1a5ae12',
+  epochOf: '0x033ee480',  // epochOf(address,bytes32,uint64)
   registerModel: '0x703722ac',
   commitEpoch: '0x7f11fb10',
-  verifyInference: '0xa2a98a64',
+  verifyInference: '0x46a121a5',  // verifyInference(address,bytes32,uint64,bytes32,bytes32,uint64,bytes32,bytes32[])
 } as const;
 
 export class AereInferNetClient {

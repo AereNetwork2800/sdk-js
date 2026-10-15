@@ -6,8 +6,8 @@
  * still behaves the way the author measured. This file closes that gap by
  * pointing the guard at production and asserting on what comes back.
  *
- * It is deliberately NOT part of `npm test`: it needs the network, and a test
- * suite that fails when the internet is down teaches people to ignore red.
+ * It is deliberately NOT part of `npm test` (the test script skips *-live.js): it needs the network, and a
+ * test suite that fails when the internet is down teaches people to ignore red.
  *
  *   node dist/test/state-window-live.js                      # rpc.aere.network
  *   node dist/test/state-window-live.js https://rpc2.aere.network
@@ -18,7 +18,7 @@
  * Structure, in this order, because a guard that has never been shown to fail
  * cannot be trusted:
  *
- *   STEP 1  PLANTED FAILURE.   The raw call really does return a false zero.
+ *   STEP 1  THE ENDPOINT.      What the raw call returns today (a false zero until 2026-10, a refusal since).
  *   STEP 2  NEGATIVE CONTROL.  With the guards disabled, the reader hands that
  *                              false zero straight to the caller.
  *   STEP 3  THE GUARD.         With the guards on, the reader refuses.
@@ -74,35 +74,38 @@ async function main(): Promise<void> {
   console.log('');
 
   // -------------------------------------------------------------------------
-  console.log('STEP 1  PLANTED FAILURE: the raw call must still lie');
+  console.log('STEP 1  WHAT THE ENDPOINT DOES TODAY outside the state window');
   // -------------------------------------------------------------------------
-  const rawNonce = await send('eth_getTransactionCount', [SIGNER, tag]);
-  if (rawNonce === '0x0') {
-    ok('eth_getTransactionCount returns a false zero',
-       `result "0x0" at block ${deepBlock}, where the block body proves ${trueNonce}`);
-  } else {
-    bad('eth_getTransactionCount returns a false zero',
-        `expected "0x0", got ${JSON.stringify(rawNonce)}. If this endpoint now answers honestly, ` +
-        `the published documentation must be updated, not this assertion.`);
-  }
-
-  const rawBalance = await send('eth_getBalance', [SIGNER, tag]);
-  if (rawBalance === null) {
-    ok('eth_getBalance is honest at the same block', 'result null, which is a refusal and not a value');
-  } else {
-    bad('eth_getBalance is honest at the same block', `expected null, got ${JSON.stringify(rawBalance)}`);
-  }
-
-  await send('eth_getProof', [SIGNER, [], tag]).then(
-    () => bad('eth_getProof is honest at the same block', 'it answered; the state window may have changed'),
-    (e: Error) => ok('eth_getProof is honest at the same block', `error ${e.message}`),
+  // Until 2026-10 this endpoint returned a false "0x0" here. Measured on 2026-10-15 it refuses with
+  // "-32000 World state unavailable", which is honest. Either answer is recorded; a non-zero number would be a new hazard.
+  let endpointLies = false;
+  await send('eth_getTransactionCount', [SIGNER, tag]).then(
+    (raw) => {
+      if (raw === '0x0') { endpointLies = true; ok('the endpoint still returns a false zero (hazard real)', `"0x0" at block ${deepBlock}, the body proves ${trueNonce}`); }
+      else bad('eth_getTransactionCount answers outside the window', `got ${JSON.stringify(raw)}; neither a refusal nor the known false zero`);
+    },
+    (e: Error) => ok('the endpoint refuses honestly outside the window', `error ${e.message}`),
   );
   console.log('');
+
+  // A lying endpoint, reproducing exactly the behaviour measured until 2026-10: state calls outside the window answer
+  // "0x0" (nonce) or null (balance) instead of an error. The guard must hold against THAT, whatever this endpoint does now.
+  const lying = async (method: string, params: unknown[]): Promise<unknown> => {
+    try { return await send(method, params); } catch (e) {
+      if (/World state unavailable/.test(String(e))) {
+        if (method === 'eth_getTransactionCount') return '0x0';
+        if (method === 'eth_getBalance' || method === 'eth_getCode' || method === 'eth_getStorageAt') return null;
+      }
+      throw e;
+    }
+  };
+  if (!endpointLies) console.log('        the steps below run against a wrapper that reproduces the false zero, since this endpoint no longer produces it');
+  if (!endpointLies) console.log('');
 
   // -------------------------------------------------------------------------
   console.log('STEP 2  NEGATIVE CONTROL: with the guards off, the lie gets through');
   // -------------------------------------------------------------------------
-  const unguarded = new StateWindowReader(send, {
+  const unguarded = new StateWindowReader(endpointLies ? send : lying, {
     windowBlocks: 100_000_000, safetyMarginBlocks: 0, corroborateNonce: false,
   });
   const leaked = await unguarded.getTransactionCount(SIGNER, deepBlock);
@@ -116,7 +119,7 @@ async function main(): Promise<void> {
   // -------------------------------------------------------------------------
   console.log('STEP 3  THE GUARD: it refuses instead of guessing');
   // -------------------------------------------------------------------------
-  const reader = new StateWindowReader(send);
+  const reader = new StateWindowReader(endpointLies ? send : lying);
 
   await reader.getTransactionCount(SIGNER, deepBlock).then(
     (v) => bad('pre-flight refuses the deep nonce', `expected a throw, got ${v}`),
@@ -127,7 +130,7 @@ async function main(): Promise<void> {
   );
 
   // Corroboration is the guard that survives a caller who races past pre-flight.
-  const racedPast = new StateWindowReader(send, { windowBlocks: 100_000_000, safetyMarginBlocks: 0 });
+  const racedPast = new StateWindowReader(endpointLies ? send : lying, { windowBlocks: 100_000_000, safetyMarginBlocks: 0 });
   await racedPast.getTransactionCount(SIGNER, deepBlock).then(
     (v) => bad('corroboration catches what pre-flight missed', `expected a throw, got ${v}`),
     (e: unknown) =>
