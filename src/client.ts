@@ -242,19 +242,39 @@ export class AereClient {
     return () => { ws.removeAllListeners('block'); ws.destroy(); };
   }
 
-  /** Watch native AERE deposits to a specific address. Useful for "credit user's neobank account when they receive AERE". */
+  /**
+   * Watch native AERE deposits to a specific address. Useful for "credit user's neobank account when they receive AERE".
+   * The block is read as the node serves it (eth_getBlockByNumber), not decoded by ethers: ethers does not know the post-quantum
+   * transaction type 0x50 (AIP-20), so until 0.16.14 a block carrying one threw, every deposit in that block was missed, and a deposit
+   * made WITH a post-quantum transaction was never credited.
+   */
   async watchTransfersTo(addr: string, handler: (tx: { hash: string; value: bigint; from: string; blockNumber: number }) => void, wsUrl?: string): Promise<() => void> {
     const ws = new WebSocketProvider(wsUrl ?? AERE_MAINNET.ws);
     const onBlock = async (blockNumber: number) => {
-      const block = await ws.getBlock(blockNumber, true);
+      const block = await ws.send('eth_getBlockByNumber', [ethers.toQuantity(blockNumber), true]);
       if (!block) return;
-      for (const tx of block.prefetchedTransactions ?? []) {
-        if (tx.to?.toLowerCase() === addr.toLowerCase() && tx.value > 0n) {
-          handler({ hash: tx.hash, value: tx.value, from: tx.from, blockNumber });
-        }
-      }
+      for (const tx of transfersToFromRawBlock(block, addr)) handler({ ...tx, blockNumber });
     };
     ws.on('block', onBlock);
     return () => { ws.off('block', onBlock); ws.destroy(); };
   }
+}
+
+/**
+ * The native AERE transfers to `addr` in a block as the node serves it (eth_getBlockByNumber with full transactions): every transaction
+ * type, the post-quantum type 0x50 (AIP-20) included, since only hash, from, to and value are read. A zero value or a contract creation
+ * (no `to`) is not a transfer.
+ */
+export function transfersToFromRawBlock(
+  block: { transactions?: Array<{ hash: string; from: string; to?: string | null; value?: string }> },
+  addr: string,
+): Array<{ hash: string; value: bigint; from: string }> {
+  const want = addr.toLowerCase();
+  const out: Array<{ hash: string; value: bigint; from: string }> = [];
+  for (const tx of block.transactions ?? []) {
+    if (typeof tx !== 'object' || !tx.to || tx.to.toLowerCase() !== want) continue;
+    const value = BigInt(tx.value ?? '0x0');
+    if (value > 0n) out.push({ hash: tx.hash, value, from: ethers.getAddress(tx.from) });
+  }
+  return out;
 }

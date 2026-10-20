@@ -5,8 +5,14 @@ live AERE L1 (chain ID 2800): the DeFi, agentic-settlement, compliance,
 account-abstraction and post-quantum contract surface, the seedless hybrid PQC
 wallet, and AERE's native NIST post-quantum precompiles.
 
-**SDK version:** 0.16.13
-**Last updated:** 2026-10-15 (network facts, state window, client selectors; the rest is as of 2026-07-16)
+**SDK version:** 0.16.14
+**Last updated:** 2026-10-20 (deposit watching on post-quantum transactions; network facts, state window, client selectors 2026-10-15; the rest is as of 2026-07-16)
+
+**0.16.14, 2026-10-20: `watchTransfersTo` reads post-quantum transactions.** Until this release it asked ethers for the block with
+full transactions; ethers does not know the post-quantum transaction type 0x50 (AIP-20), so on a block carrying one (the first on chain
+2800 is block 19,900,028) the handler threw, every deposit of that block was missed, and a deposit made with a post-quantum transaction
+was never credited. The block is now read as the node serves it (`eth_getBlockByNumber`), and the filter is the exported
+`transfersToFromRawBlock(block, addr)`, tested offline on the real transaction of that block (`src/test/transfers-raw-block.test.ts`).
 
 **0.16.13, 2026-10-15: client selectors repaired.** Until this release about 130 hand-written function selectors in ten
 clients (RaaS, Sink, Agent and x402 settlement, state channels, compliance, lending, the compliant pool) did not match
