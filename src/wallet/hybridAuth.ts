@@ -8,8 +8,11 @@
 // classical secp256k1-routed, fast. The Falcon root is the QUANTUM-DURABLE
 // authority for the high-assurance actions (the upgrade itself, recovery,
 // high-value / co-signed ops). Only the ROOT is post-quantum; the hot session is
-// not, by design. The AERE chain's own consensus remains classical QBFT/ECDSA —
-// this is application-layer PQC, not post-quantum consensus.
+// not, by design. The AERE chain's own consensus is QBFT whose headers are still
+// admitted on classical ECDSA commit seals until AIP-22 stage 5 (post-quantum layers
+// on top of it are dated in AIP-22; comment corrected 2026-10-28: it said consensus
+// remains classical QBFT/ECDSA): this is application-layer PQC, not post-quantum
+// consensus.
 
 import {
   keccak256, AbiCoder, getBytes, hexlify, toUtf8Bytes, concat,
