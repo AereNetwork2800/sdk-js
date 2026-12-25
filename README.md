@@ -200,8 +200,11 @@ recovery challenge locally rather than reading a live module.
 ## Install
 
 ```bash
-npm i @aere/sdk ethers
+npm i git+https://git.aere.network/aere-network/sdk-js.git ethers
 ```
+
+The SDK is not on the public npm registry yet, so install it from the source as above; the install builds `dist`.
+Do not install `@aere/sdk` from npm: the `aere` scope on npm does not belong to Aere Network.
 
 ## Quickstart
 
@@ -240,8 +243,8 @@ await tx.wait();
 
 ## CLI (`aere`)
 
-The SDK ships a small, read-only developer CLI. After `npm i @aere/sdk` it is on
-your path as `aere`; from a clone, build first (`npm run build`) and run
+The SDK ships a small, read-only developer CLI. After the install above it runs as
+`npx aere`; from a clone, build first (`npm run build`) and run
 `node dist/cli/aere-cli.js <command>`.
 
 Every command is **read-only or purely local**. The CLI never signs a real

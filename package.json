@@ -24,6 +24,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "prepare": "npm run build",
     "test": "node scripts/run-tests.mjs",
     "test:live": "node dist/test/state-window-live.js"
   },

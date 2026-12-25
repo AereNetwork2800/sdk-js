@@ -173,4 +173,4 @@ export {
 } from './mpc/AereThresholdAccountClient.js';
 
 // public testnet 28001: addresses, faucet, x402 facilitator, test dollar (2026-09-02)
-export * from "./testnet";
+export * from "./testnet.js";
