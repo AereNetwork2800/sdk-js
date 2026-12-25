@@ -1,5 +1,7 @@
 # @aere/sdk
 
+[![tests](https://github.com/AereNetwork2800/sdk-js/actions/workflows/tests.yml/badge.svg)](https://github.com/AereNetwork2800/sdk-js/actions/workflows/tests.yml)
+
 Official AERE Network TypeScript SDK. Wraps `ethers v6` with typed clients for the
 live AERE L1 (chain ID 2800): the DeFi, agentic-settlement, compliance,
 account-abstraction and post-quantum contract surface, the seedless hybrid PQC
