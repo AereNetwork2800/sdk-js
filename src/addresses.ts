@@ -56,7 +56,7 @@
  *   - EIP-7516 (BLOBBASEFEE — returns 0 on QBFT, no blobs)
  *
  * Total supply: 2,800,000,000 AERE (capped at genesis-v2, 2026-05-07)
- *   100M  Strategic Investor (0xaee2…1311)  — sold off-chain
+ *   100M  Strategic Investor (0xaee2…1311)  — unmoved since genesis
  *   180M  Foundation         (0x0243…f3C3) — chain admin / contract owner
  *   1.4B  Mining Reserve     (0x038f…fFB8)
  *   560M  Ecosystem Reserve  (0xB6a3…1C75)
